@@ -22,7 +22,7 @@ What the finished kit is meant to give you, as CD32X BootCamp does for the Sega 
 | Console | Sega Saturn (NTSC or PAL), and a way to boot a CD-R or a disc image on it |
 | Toolchain | *planned:* an `sh-elf` GCC for the two SH-2s (`m68k-elf` too if the sound CPU gets its own program) |
 | Host | Linux or WSL, `make`, Python 3 |
-| Emulator | *planned:* which emulator counts for testing is not decided yet. As for CD32X BootCamp, a pass in an emulator will never count as a pass on the console |
+| Emulator | **[Ymir](https://github.com/ymir-emu/Ymir)**, built as a library with its SH-2 cache emulation on, plus the owner's "console model" patch, which charges the cache-miss costs measured on the owner's Saturn. **MAME 0.264** is the reference for what the game should show on screen. As for CD32X BootCamp, a pass in an emulator never counts as a pass on the console |
 | Burning | a CD-R and a burner that writes `.cue/.bin` (data + audio) |
 
 ## How to build
@@ -138,6 +138,7 @@ later one wins, and the disagreement belongs in a note here.
 |---|---|
 | Manuals | 14 Sega documents, in the top folder |
 | Boot stack, example game, build | Not started |
+| Emulators | Ymir (with the console-model patch) for testing, MAME 0.264 as the reference for the picture. The patch and the measured costs are not in this repository yet |
 | Console tests | None yet |
 
 ## Credits
