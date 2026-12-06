@@ -4,6 +4,9 @@ The **Sega Saturn** counterpart of [CD32X BootCamp](https://github.com/MicroNut9
 to learn how a Saturn disc boots, how its two SH-2s, SCU, VDP1, VDP2 and sound system work together, and
 eventually to build and boot **your own game from a CD-R**.
 
+It grows out of **[R-Type Leo Saturn](https://github.com/MicroNut99/Saturn)**, where the rules, the emulator
+set-up and the console's measured costs below were worked out, as CD32X BootCamp grew out of OpenLara CD32X.
+
 > **Where it stands:** so far this repository holds Sega's own Saturn manuals (listed under
 > [Documents](#documents)). There's no boot stack, example game or build script yet. The sections below
 > marked *planned* follow the layout of CD32X BootCamp and fill in as the kit grows.
@@ -19,10 +22,10 @@ What the finished kit is meant to give you, as CD32X BootCamp does for the Sega 
 
 | | |
 |---|---|
-| Console | Sega Saturn (NTSC or PAL), and a way to boot a CD-R or a disc image on it |
-| Toolchain | *planned:* an `sh-elf` GCC for the two SH-2s (`m68k-elf` too if the sound CPU gets its own program) |
+| Console | Sega Saturn (NTSC or PAL), and a way to boot a CD-R or a disc image on it. The owner's: a Saturn with a **Fenrir** (optical drive emulator) and the **4 MB RAM cart** |
+| Toolchain | an `sh-elf` GCC for the two SH-2s, with **[libyaul](https://github.com/yaul-org/libyaul)** or **[Jo Engine](https://github.com/johannes-fetz/joengine)**, both allowed (R-Type Leo Saturn's rule 5) |
 | Host | Linux or WSL, `make`, Python 3 |
-| Emulator | **[Ymir](https://github.com/ymir-emu/Ymir)**, built as a library with its SH-2 cache emulation on, plus the owner's "console model" patch, which charges the cache-miss costs measured on the owner's Saturn. **MAME 0.264** is the reference for what the game should show on screen. As for CD32X BootCamp, a pass in an emulator never counts as a pass on the console |
+| Emulator | **[Ymir](https://github.com/ymir-emu/Ymir)** for every emulator run (R-Type Leo Saturn's rule 7), built as a library with its SH-2 cache emulation on, plus the **console model** ([below](#the-console-model-in-ymir)). **MAME 0.264** is the reference for what the game should show (rule 2). A pass in an emulator never counts as a pass on the console |
 | Burning | a CD-R and a burner that writes `.cue/.bin` (data + audio) |
 
 ## How to build
@@ -79,6 +82,28 @@ From Sega's *Saturn Overview Manual* (ST-103) and *Introduction to Saturn Game D
 
 The April 1994 *Introduction to Saturn Game Development* gives 1.5 MB of work RAM; the later overview's
 16 Mbit is the figure to use.
+
+## The console model in Ymir
+
+Out of the box, Ymir charges about 2 cycles for a cache miss anywhere and nothing for an instruction fetch, so code
+runs far faster in it than on a Saturn. R-Type Leo Saturn measured the console and made Ymir charge the same
+([docs/09](https://github.com/MicroNut99/Saturn/blob/main/docs/09_WHERE_THINGS_LIVE.md),
+[docs/10](https://github.com/MicroNut99/Saturn/blob/main/docs/10_A_CONSOLE_MODEL.md)):
+
+- **[`tools/ymir/ymir_fetch.patch`](https://github.com/MicroNut99/Saturn/blob/main/tools/ymir/ymir_fetch.patch)**
+  (on Ymir `166a7fd`): an instruction fetch that misses the cache, or reads through it, costs the region's access
+  time, as a data read does.
+- **`YMIR_T`**, each region's read and write time, from the console's own memory test:
+
+  ```
+  YMIR_T="6000000-7ffffff:9:1,200000-3fffff:59:1,2000000-4ffffff:106:1"
+  ```
+
+  With it, the test gives the console's figures: a cache miss costs about **13 cycles from the high work RAM, 63 from
+  the low work RAM and 110 from the cart**.
+- `tools/ymir/ymir_run` runs a disc this way, and `tools/ymir/bench_run.sh` runs a timing disc and prints its screen.
+
+On the console's timing discs the model came within 5-14 % of the console.
 
 ## Rules from the manuals
 
@@ -138,13 +163,15 @@ later one wins, and the disagreement belongs in a note here.
 |---|---|
 | Manuals | 14 Sega documents, in the top folder |
 | Boot stack, example game, build | Not started |
-| Emulators | Ymir (with the console-model patch) for testing, MAME 0.264 as the reference for the picture. The patch and the measured costs are not in this repository yet |
+| Emulators | Ymir with the console model for testing, MAME 0.264 as the reference for the picture. The patch, the run tools and the measurements are in [R-Type Leo Saturn](https://github.com/MicroNut99/Saturn) (`tools/ymir/`, docs/09-10) |
 | Console tests | None yet |
 
 ## Credits
 
 - **Sega:** the Saturn manuals in this repository.
-- **MicroNut99:** CD32X BootCamp, which this kit follows, and this repository.
+- **[Ymir](https://github.com/ymir-emu/Ymir):** the Saturn emulator the tests run on.
+- **MicroNut99:** R-Type Leo Saturn, where this kit's rules and console measurements come from; CD32X BootCamp,
+  whose layout it follows; and this repository.
 
 No game data, BIOS or disc images are included. Sega and Sega Saturn are Sega's trademarks; this
 project is not affiliated with Sega.
