@@ -154,6 +154,23 @@ Sega's manuals, by subject. The document numbers and dates are Sega's.
 | **System, pads** | [SMPC User's Manual](<SMPC User's Manual - [ST-169-R1-072694].pdf>) (ST-169, July 1994): resets, peripherals, the clock | 118 |
 | **Regions** | [Developing PAL Compatible Software on the Sega Saturn](<Developing PAL Compatible Software on the Sega Saturn.pdf>) | 4 |
 
+Two archives, as the owner has them:
+
+| Archive | What is in it |
+|---|---|
+| [hyousi_tutorial.zip](hyousi_tutorial.zip) (46 MB, 5,048 files) | Sega's developer documents as HTML, in English (the "SSDDV1R1E" set: open `hyousi.htm`): Hardware Manual vol. 1 (`a/`: overview, SCSP, SMPC, SCU) and vol. 2 (`b/`: VDP1, VDP2), the Programmer's Guide (`c/`), the sound tools (`d/`), the SGL tutorial (`tutorial/`) and the SGL reference (`refe/`) |
+| `SegaSaturn - Developer Tool Kit - [L21-1000] (1997-08-25).7z` in three parts, [.001](<SegaSaturn - Developer Tool Kit - [L21-1000] (1997-08-25).7z.001>), [.002](<SegaSaturn - Developer Tool Kit - [L21-1000] (1997-08-25).7z.002>), [.003](<SegaSaturn - Developer Tool Kit - [L21-1000] (1997-08-25).7z.003>) (199 MB) | Sega's Developer Tool Kit CD of 25 Aug 1997 as a disc image (`.cue` + two `.bin` tracks): the SBL and SGL libraries with their samples and manuals, the tools, and the developer documents and FAQ as HTML in Japanese (`segahtml/`) |
+
+GitHub takes no file over 100 MB, so the Tool Kit's `.7z` is cut into three plain pieces. Join them before opening
+(7-Zip opens `.7z.001` and finds the rest by itself):
+
+```
+cat "SegaSaturn - Developer Tool Kit - [L21-1000] (1997-08-25).7z."00? > "SegaSaturn - Developer Tool Kit - [L21-1000] (1997-08-25).7z"
+md5sum "SegaSaturn - Developer Tool Kit - [L21-1000] (1997-08-25).7z"     # a69540b49cddd952d562cf85f22e218e
+```
+
+Windows: `copy /b "...7z.001"+"...7z.002"+"...7z.003" "...7z"`.
+
 Several of these are 1994 drafts ("temporary version", "third version"). Where two of them disagree, the
 later one wins, and the disagreement belongs in a note here.
 
