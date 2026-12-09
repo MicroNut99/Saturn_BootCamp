@@ -62,10 +62,10 @@ ATTRIBUTE value tables, the SCSP formula) this reading did not see them - a late
 The Developer Tool Kit CD is being read now (its section at the end says how and how far). Done so far: its release
 notes, the online manual 2.50's change history (errata against the English set), all 52 Developer's Information
 notes (STN-1..52), the whole FAQ (Ver. 1.03, all eleven sections), Software Creation Standard 3.00 with its three
-volumes, and the Tone Editor manual.
+volumes, the Tone Editor manual, and the sound manuals (driver 2.20 guide, know-how, tool manuals).
 
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-the rest of the Tool Kit CD (the sound, graphics and movie tool guides, the new Programmer's Guide parts, the TXT
+the rest of the Tool Kit CD (the graphics and movie tool guides, the new Programmer's Guide parts, the TXT
 manuals, SBL/SGL source),
 and the R-Type Leo Saturn notes docs/01 cites.
 
@@ -99,10 +99,10 @@ and the R-Type Leo Saturn notes docs/01 cites.
 | Area codes | eight types; order of symbols and codes need not match (ST-040) | four types (J, T, U, E); keep the same order (HTML c03); "as of 4 Apr 1995" B, K, A, L abolished (Software Creation Standard 2.00) | J/T/U/E only, in the same order |
 | Korea's area codes | UT (Software Creation Standard 2.00) | JT (Standard 3.00, table of 20 Dec 1996) | JT (later) |
 | Writing back the boot ROM's audio/language settings | never (Standard 2.00) | write back what the player deliberately changes in options; never an automatic change (Standard 3.00) | 3.00 (later) |
-| GFS file attribute bits | FORM1 0x80 (Programmer's Guide c05, App. C) | DIR is also 0x80 in the same list | a typo; FORM1 is presumably 0x08 - read it from SBL's `sega_gfs.h` |
-| SBL frame-change "no erase" bit | b14 (SPR_2FrameChgIntr) | b15 (SCL_SetFrameInterval) | open - check SBL source |
+| GFS file attribute bits | FORM1 0x80 (Programmer's Guide c05, App. C) | DIR is also 0x80 in the same list | **settled by SBL 6.21 `SEGA_GFS.H`: DIR 0x80, CDDA 0x40, INTLV 0x20, FORM2 0x10, FORM1 0x08, END_TBL 0x01** |
+| SBL frame-change "no erase" bit | b14 (SPR_2FrameChgIntr) | b15 (SCL_SetFrameInterval) | **b15**: in SBL 6.21 source SPR_2FrameChgIntr passes its value straight to SCL_SetFrameInterval, which tests `count & 0x8000`; the source comment says b15 too |
 | Sound driver ranges | song 0-255, priority 0-7 (SND library, c07) | song 0-127, priority 0-31 "undecided" (driver manual, c08) | the driver manual (it is what parses the command) |
-| YAMAHA 3D sound height | 0 above, 32 front, 64 below, 96 behind (c08 4.2.1) | 0 below, 32 eye level, 64 above (c08 6.9.2) | open - only matters with that DSP program |
+| YAMAHA 3D sound height | 0 above, 32 front, 64 below, 96 behind (c08 4.2.1; driver 2.20 guide section 2; know-how CC83) | 0 below, 32 eye level, 64 above (c08 6.9.2; driver 2.20 guide command 11h) | open - every edition contradicts itself; measure with that DSP program |
 | VCD sector rate / channel numbers | 75 or 150; channels 0-255 (VCD manual) | 1-65535; channels 0-250 (VCD supplement) | the supplement (later) |
 | Sequences per bank | up to 512 (Sound Tool Guide, production precautions); up to 256 (FAQ, sound) | song 0-127 (driver manual c08; slSoundRequest table) | 0-127 - the command byte the driver parses |
 | Rotation parameter area | ROTSCROLL table 0x60 bytes (SGL Reference, slRparaInitSet) | 0x100 (SGL Tutorial 8-6) | reserve 0x100: A and B tables together are 0xC0 |
@@ -113,6 +113,10 @@ and the R-Type Leo Saturn notes docs/01 cites.
 | SCSP common control | an IE bit beside OF/OE/IO/IF; MIEMP flag (SCSP manual) | IE and MIEMP deleted (manual 2.50 errata) | deleted |
 | VDP2 normal mode + VDP1 hi-res | not ruled out (VDP2 manual 1994) | forbidden; VDP2 hi-res + VDP1 normal/rot16/rot8 allowed (STN-22) | STN-22 |
 | SH-2 direct mode (SMPC) | a documented peripheral mode with MD access procedures (SMPC manual) | forbidden except for the Virtua Gun; procedures deleted (STN-42, errata) | forbidden |
+| Sound driver system interface work addresses | table "480H-4FFH" printing 0x441-0x447, timing flag 0x4A0, control 0x4A1 (driver 2.20 guide); TrueMotion FAQ 0x25A004A1; know-how "0x25A00443 bit 7 = mono" | timing flag 0x4E0, enable 0x4E1 (same guide's text); SBL SND_MAIN.C 0xE0/0xE1 from 0x400; SGL Cinepak samples `0x25a004e1 = 0` | **the table is 0x40 low throughout: 0x480 interrupt control, 0x483 sound mode, 0x4E0 timing flag, 0x4E1 handshake enable** (library source) |
+| Stereo/mono bit (0x25A00483 bit 7) | 1 = stereo (SGL FAQ) | 0 = stereo, 1 = mono (driver 2.20 guide; SEGA_SND.H SND_CTRL_OUTPUT_MONO = 1<<7) | 1 = mono (library source) |
+| XA ADPCM levels | B = 18.9 kHz, C = 37.8 kHz (know-how) | B = 37.8 kHz, C = 18.9 kHz (FAQ; ADPCM Encoder manual; the XA standard) | B = 37.8, C = 18.9 |
+| SMF tracks | 16 + tempo (FAQ, know-how) | 32 including tempo (sequence error list) | 32 is the converter's limit; the driver plays MIDI channels 1-16, so 16 is the usable limit |
 
 ## Notes, by source
 
@@ -1918,3 +1922,63 @@ Why this part matters to the next project: the Standard is what a Saturn disc wa
 behaviour the boot ROM itself relies on (the multiplayer on tray open, the boot ROM's audio and language settings,
 backup records it can copy). The tone bank layout is what a port's own sound converter must produce if it uses Sega's
 driver.
+
+**Part 4 - the sound manuals, read in full.** These are the Sound Driver 2.20 Programmer's Guide, the Sound Development
+Know-how, the sequence error list, the Sound Box check and the tool manuals: development overview, Sound Simulator
+3.21, DSP Linker 2.0, the dAsms assembler, pEdit and ADPCM Encoder 1.01. They supersede the English driver manual
+(c08) and Sound Tool Guide. Where the guide contradicted itself, the library source on the CD settled it.
+
+* **Starting the driver.**
+  1. Stop the 68000 (SNDOFF).
+  2. Write 02h to 0x25B00400 (MEM4MB = 1).
+  3. Zero 0x25A00000-0x25A0AFFF.
+  4. Copy SDDRVS.TSK to 0x25A00000 and the area map (4096 bytes at most) to 0x25A0A000.
+  5. Start the 68000 (SNDON).
+  6. Enable the handshake, then issue SOUND INIT.
+  7. Load the data from 0x25A0B000 and set the "transferred" bits at 0x25A00500.
+  8. Issue MAP CHANGE, then EFFECT CHANGE, then **MIXER CHANGE (always, even without the DSP)**.
+* **Commands.** Commands go in eight 16-byte blocks at 0x25A00700. Write the parameters first and the code last.
+  * Use the timing-flag handshake. The command-code handshake is for 1.x compatibility and drops sound effects.
+  * **The guide prints the wrong addresses for the handshake bytes.** Its table is 0x40 low throughout. SBL's source and
+    the SGL samples settle it:
+    * the timing flag is 0x25A004E0;
+    * the enable byte is 0x25A004E1 (Cinepak needs it cleared);
+    * the stereo/mono byte is 0x25A00483, where **bit 7 = 1 means mono**.
+
+    The FAQ's 0x25A004A1 and "bit 7 = 1 means stereo", and the know-how's 0x25A00443, are wrong. A write to 0x443 lands
+    in the driver's system information table.
+  * Sega's recommended block use is one block each for init/map, pause, PCM stream, CD-DA, SE volume, SE start/stop,
+    BGM volume and BGM start/stop. Sega says **never** to ring-buffer the eight blocks from the SH-2.
+  * The guide gives the full command set with its parameter layouts:
+    * SEQ START: bank 0-15, song 0-127.
+    * VOLUME: 0-255 with 128 as the centre; fade rate 1 is the fastest and 255 the slowest.
+    * TEMPO: ±4096 per octave of speed.
+    * PCM STREAM: buffer of up to 64K samples per channel; play position reported in 4K-sample steps.
+    * Also CD-DA level/pan, MIXER, HARDWARE CHECK, and PCM SLOT ALLOCATE/RELEASE.
+
+    The guide also gives the status and error bitmaps at 0x416, 0x420 and 0x780, and the history of the last 128
+    commands at 0x800-0xFFF, kept for debugging.
+* **Limits that shape a port's audio.**
+  * The 68EC000 runs at 11.3 MHz and the SCSP at 22.58 MHz. The driver ticks every 2 ms.
+  * A waveform holds at most 64K samples (0.72 s at 44.1 kHz). The data area is 0xB000-0x80000 (468 KiB).
+  * The DSP work RAM must start on a 0x2000 boundary.
+  * **The SH-2 must not hold sound RAM for long: copy in pieces of about 1 ms or less.**
+  * **The DSP has priority over the 68000 on the sound DRAM bus.** Reverb-type effects and heavy FM make sequences drag
+    and cause commands to be missed. The guide lists each effect module's step count and memory accesses; a program
+    holds 128 steps, 64 coefficients and 32 addresses.
+  * The SH-2 can decode only about one ADPCM voice at a time. XA level B is 37.8 kHz and level C is 18.9 kHz.
+  * PAL needs no change to the driver or the data.
+* **The DSP microword.** The dAsms manual gives the assembler's model:
+  * MEMS, MIXS, TEMP (a ring buffer), EFREG and EXTS (the CD-DA input);
+  * 13-bit coefficients;
+  * store shifts S1, S2 and S3;
+  * the .EXC text format, with each 64-bit word as four hex groups.
+
+  It does **not** give the bit layout of the 64-bit microword. No file on the CD does: not the driver source, the
+  libraries or the samples. The open row in the table above stays open, and the layout is undocumented by Sega in
+  this kit.
+
+Why this part matters to the next project: a Saturn port either uses Sega's driver or writes its own 68000 program.
+These manuals give the driver's whole interface, the addresses as the library actually uses them, and the bus rules
+(SH-2 access in short pieces, the DSP's priority over the 68000). A port that ignores those rules makes the music drag
+on the console.
