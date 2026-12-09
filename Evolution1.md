@@ -70,7 +70,8 @@ Programmer's Guide and SGL pages were compared by script with the English set; e
 section 15.4, the rewritten SCSP chapter 1 and the online-only CD Communication I/F MPEG part were read (Part 8).
 
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-the rest of the Tool Kit CD (the SBL/SGL headers and library source, and the data-only files), and the R-Type Leo
+the rest of the Tool Kit CD (a line-by-line reading of the SBL library and sample source; Part 9 checked all of it by
+machine and read what the checks flagged), and the R-Type Leo
 Saturn notes docs/01 cites.
 
 ## Where the documents disagree (so far)
@@ -93,9 +94,9 @@ Saturn notes docs/01 cites.
 | VDP2 plane size 10b | 2 H x 2 V pages (15.3 bit map) | invalid, 11b = 2x2 (ch 4, 16.3) | 11b = 2x2 |
 | VDP2 CRAM mode 2 | "RGB each 5 bits" (15.3 bit map) | RGB each 8 bits, 1024 colours (ch 3, 16.3) | 8 bits |
 | VDP2 extended colour calc, line colour on, both enables 1 | 2:1:0 for CRAM mode 0 (Table 12.2, as printed) | 2:1:1 for CRAM modes 1/2; 2:1:0 sums to 3/4 | open - check on the console |
-| SCSP timer period | (255 - TIMx) x count period (text) | 0x00 -> 256 periods, 0xFE -> 1 (Table 4.37) | open - one count apart; measure. The online SCSP manual (2.50) says the timers count up and interrupt at 0xFF, which gives 255 - TIM, but its own table still gives 256 periods at 0x00 (and prints the formula as "225 - TIM") |
+| SCSP timer period | (255 - TIMx) x count period (text) | 0x00 -> 256 periods, 0xFE -> 1 (Table 4.37) | open - one count apart; measure. The online SCSP manual (2.50) says the timers count up and interrupt at 0xFF, which gives 255 - TIM, but its own table still gives 256 periods at 0x00 (and prints the formula as "225 - TIM") . Sega's sound driver source settles the practice: it computes every interval as (0xFF - TIM) x prescale samples (timer A 0xFF-0xB1 = 177 samples = 4.0136 ms) - use 255 - TIM |
 | SCSP DSP microcode | field names only (SCSP manual Fig 5.1) | programming model only: 128 steps x 64 bits, COEF 64 x 13-bit, ADRS 32 x 16-bit (dAsms, Sound Tool Guide) | the 64-bit bit layout is in neither, nor in the online 2.50 SCSP manual (MPRO[63:0], four words per step at 0x100800, layout only in a figure); still to find in the Tool Kit CD's sound tools or source |
-| SMPC SR during INTBACK | b7 0, b6 1, b5 PDE, b4 RESB (SMPC manual ch 2) | b7 1, b6 PDL, b5 NPE, b4 RESB, b3-0 port modes (ch 3) | ch 3 (peripheral-control detail) - check |
+| SMPC SR during INTBACK | b7 0, b6 1, b5 PDE, b4 RESB (SMPC manual ch 2) | b7 1, b6 PDL, b5 NPE, b4 RESB, b3-0 port modes (ch 3) | ch 3. Sega's own V_GUN sample header defines SR b6 PDL, b5 NPE and PDE (one bit, two names), b4 RESB, b3-2 P2MD, b1-0 P1MD |
 | SMPC quiet time after V-BLANK-IN | "300 ms" (one sentence, 2.2) | 300 us (everywhere else) | 300 us |
 | INTBACK issue point | VBI + 300 us .. V-BLANK-OUT (SMPC manual) | from the V-BLANK-OUT interrupt (docs/01, SBL manper.txt) | docs/01 - proven on the console |
 | STACK-S default | 0x06000D00-0x06000FFF (ST-040, May 1995) | 0x06000E00-0x06000FFF (HTML Disc format standard, 1996 set; Tool Kit FAQ) | 0x06000E00 (two later sources agree, and MANSYS: slave stack 0x06000E00-0x06000FFF, master 0x06001000-0x06001FFF); still set STACK-S explicitly. SGL's MEMORY.TXT draws the slave stack at 0x06000800-0x06000FFF and SGL's default SlaveStack ends at 0x06001E00, inside the boot ROM's master stack - safe only because SGL moves the master stack to 0x060FFC00 |
@@ -123,6 +124,8 @@ Saturn notes docs/01 cites.
 | XA ADPCM levels | B = 18.9 kHz, C = 37.8 kHz (know-how) | B = 37.8 kHz, C = 18.9 kHz (FAQ; ADPCM Encoder manual; the XA standard) | B = 37.8, C = 18.9 |
 | SMF tracks | 16 + tempo (FAQ, know-how) | 32 including tempo (sequence error list) | 32 is the converter's limit; the driver plays MIDI channels 1-16, so 16 is the usable limit |
 | VDP2 2-word pattern name, flip bits | HF bit 15, VF bit 14 of the first word (Graphic Tools Guide, SEGA2D format) | VF bit 15, HF bit 14 (VDP2 manual) | VDP2 manual |
+| SH-2 byte access to the sound block | forbidden (online 2.50 SCSP manual ch 1) | Sega's sample IP 1.31 writes the byte 2 to 0x25B00400 (MEM4MB) | word writes (0x0200, as the same manual says) |
+| CD block register addresses | not in any manual (the CD Communication I/F library is closed source) | CDC 1.22 disassembled: HIRQREQ 0x25890008, HIRQMSK 0x2589000C, CR1-CR4 0x25890018-0x25890024, data 0x25898000 / 0x25818000, MPEGRGB 0x25810028 | the library's; see Part 9 for the protocol and command codes |
 | SCSP master register for CD-DA / MPEG audio | `0x25B00400 = 0x000F` (MPEG library appendix) | MEM4MB must be 1 (STN-51); driver start-up writes byte 02h there (driver 2.20 guide) | keep MEM4MB = 1 (0x020F). Settled: the online 2.50 SCSP manual itself prints 0x25B00400 = 0x020F for CD-DA, and 0x0200 right after reset |
 | CD-DA / MPEG audio EFSDL | 7 (MPEG library appendix example) | 110b = 6, i.e. 6 dB below maximum (STN-29, which the appendix cites) | 6 (Sega's own VCD sample 2.01 replaced its direct SCSP writes, including 0x25B00400 = 0x000F, with SND_SetCdDaLev(6, 6) - this also supports the MEM4MB row). The online 2.50 SCSP manual reconciles them: EFSDL 7 (0 dB) only while CD-DA is the only sound, lower when anything else plays - so 6 in a game |
 | SH-2 clock | 28.6 / 26.8 MHz (README) | NTSC 28.64 / 26.84 MHz, PAL 28.44 / 26.66 MHz (SGL INIT.TXT) | the README's values are NTSC; a PAL console runs about 0.7 % slower |
@@ -2105,8 +2108,9 @@ name and option in one copy that is missing from the other, and every flagged li
     0x06001000-0x06001FFF master stack, 0x06002000 the IP. The IP is System ID 0x100 + security code 0xD00 + area
     codes + sys_init.obj 0x80 + the application initial program. The 1st Read loads to 0x00200000-0x002FFFFC or
     0x06002000 + IP size up to 0x060FEFFC; 0x060FF000 up is used while loading.
-  * Sega's sample IP 1.31 can refuse to boot when a self-booting cartridge carries "SEGA SEGASATURN " at 0x02000000
-    (aimed at region-unlock adapters).
+  * Sega's sample IP 1.31 has an optional check that refuses to boot when the A-bus cartridge header at 0x22000000
+    reads "SEGA SEGASATURN  DATEL " (23 bytes). It targets that one region-unlock adapter, not every self-booting
+    cartridge (Part 9 read the code).
 * **CD rules (CDC 1.22, GFS 2.14, STM 2.12, BPL 1.02, TOCCHK 1.05, MANWRN, readmes).**
   * No CD library call while an SCU-DMA runs; never SCU-DMA from the CD buffer in indirect mode; the CD buffer holds
     at most 200 sectors.
@@ -2210,3 +2214,63 @@ Why this part matters to the next project: where the 1994-95 English manuals and
 the Japanese ones are the later word from Sega. This part shows where they add to the English set: the SCSP start-up
 and CD-DA mixer settings, the VDP2 techniques, and the MPEG card interface. Elsewhere the English set can be trusted
 as it stands.
+
+**Part 9 - the SBL/SGL headers and library source, checked by machine; the closed CD library disassembled.** The CD
+holds 885 distinct source and header files (385,835 lines). 201,603 of those lines are data tables (sequences, tones,
+models, maps), and 28,746 are GCC-SH's stock GNU C/C++ headers, which hold nothing Saturn-specific. All of it was
+checked by script:
+
+* every `#define` in every header was checked against all the manuals (2,615 names appear in none; they are internal
+  names whose hardware values are documented);
+* every address-like hex literal in the code was checked against the manuals, and each one no manual has was read in
+  context;
+* the closed CD library (SEGA_CDC.A, CDC 1.22, SH big-endian COFF) was parsed and disassembled.
+
+The SBL library and sample code has not been read line by line; the next reading should do that.
+
+* **The CD block, which no manual describes at register level.**
+  * Registers:
+    * HIRQREQ 0x25890008 and HIRQMSK 0x2589000C;
+    * command/response registers CR1-CR4 at 0x25890018, 0x2589001C, 0x25890020 and 0x25890024;
+    * a 16-bit data port at 0x25898000, and the DMA data port 0x25818000;
+    * the MPEG image register at 0x25810028.
+  * HIRQ bits: 0 CMOK, 1 DRDY, 2 CSCT, 3 BFUL, 4 PEND, 5 DCHG, 6 ESEL, 7 EHST, 8 ECPY, 9 EFLS, 10 SCDQ, 11 MPED, 12 MPCM,
+    13 MPST.
+  * The library's protocol:
+    1. Mask interrupts for the whole exchange.
+    2. Require CMOK = 1 and the command's prerequisite end flags.
+    3. Clear them by writing ~(flags | CMOK) to HIRQREQ (0 clears, 1 keeps).
+    4. Write CR1-CR4 in order.
+    5. Poll for CMOK, giving up after 0x240000 tries.
+    6. Read CR1-CR4. A status byte of 0xFF means REJECT; bit 7 set means WAIT.
+  * The command code is the first byte of CR1. The families: 0x00-0x06 status, TOC, session, init, open, end of
+    transfer; 0x10-0x12 play, seek, scan; 0x20 subcode; 0x30-0x32 device connection; 0x40-0x48 filters; 0x50-0x56
+    buffer information; 0x60-0x67 sector data; 0x70-0x75 file system; 0x90-0xAF MPEG. The full list is in the notes.
+  * Licensed games had to go through this library (STN-6). A port that drives the CD itself needs exactly these
+    facts.
+* **The boot ROM service table (SEGA_SYS.H).**
+  * Pointers called through: SETUINT/GETUINT 0x06000300/304, SETSINT/GETSINT 0x06000310/314, CHGSYSCK 0x06000320,
+    TASSEM/CLRSEM 0x06000330/334, SETSCUIM/CHGSCUIM 0x06000340/344, CHGUIPR 0x06000280, EXECDMP 0x0600026C, CHKMPEG
+    0x06000274.
+  * Values read directly: the current clock at 0x06000324 and the current SCU mask at 0x06000348.
+  * Also in this area: the backup library's pointers at 0x06000354/0x06000358, the boot work DIP-switch word at
+    0x06000248, and development SCSI/SIMM file hooks at 0x060003C0-0x060003DC.
+* **Two open rows narrowed.** The SMPC status-register layout is chapter 3's, as Sega's own sample header defines it.
+  The SCSP timer period is (0xFF - TIM) x prescale in Sega's own sound driver.
+* **What Sega's sample IP does during the licence screen** (all in SMPSYS 1.31):
+  * VDP2: clears VRAM and colour RAM except what the logo uses (VRAM up to 0x25E08003, CRAM up to 0x25F0001F), in
+    four V-blank steps.
+  * VDP1: loads a clip, local-coordinate and end command list.
+  * Sound: stops the 68000 and sets MEM4MB, then gives the 68000 a `NOP; BRA -2` loop at 0x400 with SP 0x7FFFC and
+    restarts it.
+  * Fills the SCU DSP program with END and clears its data RAM.
+  * Resets both SH-2 DMA channels and turns off the divider interrupt.
+  * Clears the SCSP DSP program.
+  * Its MEM4MB write is a byte write, which the SCSP manual forbids (see the table).
+  * The DATEL check matches only that cartridge's header string; Part 7's line is corrected.
+* **Still not found anywhere:** the bit layout of an SCSP DSP step. The sound driver only clears the program area,
+  and DSP3D.OBJ holds a DSP program as plain data.
+
+Why this part matters to the next project: a Saturn port that doesn't link Sega's closed libraries has to do what
+they do. The CD block registers and command protocol, the boot ROM's service pointers and the IP's start-up work are
+that work. Until this part they were only in binaries and sample code.
