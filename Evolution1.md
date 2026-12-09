@@ -51,7 +51,10 @@ the text lost a figure or table, the page was rendered and read as an image (all
 12.2 of the VDP2 manual). Other figure-only pages of the earlier manuals were not all re-checked as images - a later
 reading should do it.
 
-`hyousi_tutorial.zip` is being read now (its section below says how and how far).
+`hyousi_tutorial.zip` is being read now (its section below says how and how far). Done so far: the hardware
+manual folders (checked against the PDFs), the boot ROM and disc format pages, and the whole Programmer's Guide
+(System Library, CD library, graphics, sound/DMA/cache/interrupt/memory/timer/debug/compression/PCM libraries, the
+sound driver manual, the sample game, sample data, CD simulator, virtual CD and CD-R tools, branch playback).
 
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
 the rest of `hyousi_tutorial.zip` (2,696 HTML pages: Sega's
@@ -86,6 +89,11 @@ samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes doc
 | STACK-S default | 0x06000D00-0x06000FFF (ST-040, May 1995) | 0x06000E00-0x06000FFF (HTML Disc format standard, 1996 set) | open; set STACK-S explicitly |
 | STACK-M/S ranges, 1st Read Address range | not given / RAM-H only (ST-040) | STACK-M 0x0600B000-0x06100000, STACK-S 0x0600A200-0x06100000; 1st Read may also be RAM-L 0x00200000-0x00300000 (HTML) | HTML adds; ST-040 doesn't forbid |
 | Area codes | eight types; order of symbols and codes need not match (ST-040) | four types (J, T, U, E); keep the same order (HTML) | open - keep the same order to be safe |
+| GFS file attribute bits | FORM1 0x80 (Programmer's Guide c05, App. C) | DIR is also 0x80 in the same list | a typo; FORM1 is presumably 0x08 - read it from SBL's `sega_gfs.h` |
+| SBL frame-change "no erase" bit | b14 (SPR_2FrameChgIntr) | b15 (SCL_SetFrameInterval) | open - check SBL source |
+| Sound driver ranges | song 0-255, priority 0-7 (SND library, c07) | song 0-127, priority 0-31 "undecided" (driver manual, c08) | the driver manual (it is what parses the command) |
+| YAMAHA 3D sound height | 0 above, 32 front, 64 below, 96 behind (c08 4.2.1) | 0 below, 32 eye level, 64 above (c08 6.9.2) | open - only matters with that DSP program |
+| VCD sector rate / channel numbers | 75 or 150; channels 0-255 (VCD manual) | 1-65535; channels 0-250 (VCD supplement) | the supplement (later) |
 
 ## Notes, by source
 
@@ -1502,3 +1510,66 @@ Guide (e), SGL Tutorial (tutorial), SGL Reference (refe), Software Creation Stan
     clear CMOK; DCHG is the boot ROM's (clear only if handling DCHG yourself). SetHirqMsk(pattern): 1 = enabled.
     (Register addresses are not given in this manual - they are behind CDC_GetDataPtr; the hardware CD block manual
     isn't in this set.)
+
+**Part 2 - the rest of the Programmer's Guide (c05-c15), read in full.** What a Saturn game here needs from it:
+
+* **CD library (c05, c15).** Three layers over the CD block: GFS (ISO9660 files by *file identifier* = order in the
+  directory; 0 = self, 1 = parent; names only if the directory was loaded with names), STM (XA streams selected by
+  subheader FN/CN/SM/CI with masks, prefetched into the 200-sector CD buffer; one filter + one partition per open
+  file or stream, 24 of each) and MPG (the MPEG card). Facts to design by:
+  * GFS_Init sets the CD block up as: mode-2 subheader recognition on, max speed (2x), standby 180 s, ECC 5, retry
+    15; it erases the buffer; it enables the SCU level-0 DMA end interrupt (vector 0x4B) for SCU-mode transfers.
+    GFS_Init(dirtbl = NULL) uses the CD block's own file system instead: less RAM, no names, a disc access per
+    directory change, one partition fewer for the game.
+  * Reading past the end of a file is allowed (the requested count is read). Prefetch with GFS_NwCdRead keeps the
+    drive running while the host takes data in chunks; completion of a prefetched read must be polled by byte count
+    (GFS_NwGetStat), never GFS_NwIsComplete (endless loop).
+  * **While an SCU DMA from the CD block runs, the CPU must not touch the A-bus or the B-bus** (Developer's Information
+    STN-10 No.08), so only the server/close/status calls are allowed then. This is the library form of the SCU
+    precaution already in the notes above.
+  * STM changes to filters (open, close, key, connect) take effect only after a delay: issue them at least **10
+    sectors** before the position they are for. STM_ExecServer must run at least once a second. To read a file with
+    GFS during a stream, pause the stream group first (STM_SetExecGrp(NULL)).
+  * Transfer modes everywhere: CPU (default), SH-2 DMA ch0/ch1 (cycle steal), SCU DMA (destination on the B-bus,
+    CPU free). Buffers 4-byte aligned except for SCU mode. The data port is read with a fixed address (dadr = 0).
+  * The disc tray open is HIRQREQ DCHG (bit 5). A drive in FATAL state: retry, then show a message or go to the
+    multiplayer.
+  * MPEG: MPG_Init goes CDC_CdInit -> CDC_GetHwInfo (card present?) -> boot ROM SYS_CHKMPEG -> CDC_MpInit;
+    MPG_CaptStat once per frame from V-BLANK-OUT (Sega: "it is difficult for the application to obtain the VSYNC
+    timing on this machine"); host-transfer output doubles X (halve the size, ratio 2000/1000); still-image streams
+    need a sequence end code plus 16 words of zero.
+  * Branch playback (BPL, c15 - the c05 index points to it): prefetch every candidate while the current stream
+    plays, inside the 200-sector buffer; interleave candidates right after the current stream.
+* **Graphics libraries (c06, SBL).** SBL's skeleton is: SCL_Vdp2Init, all sprite priorities 7, sprite type 1 mixed,
+  SPR_Initial, V-BLANK-IN/OUT handlers that call SCL_VblankStart / SCL_VblankEnd, and SCL_DisplayFrame per frame.
+  SCL keeps a shadow of the VDP2 registers and copies it in the next V-BLANK (its stated reason: VDP2 registers and
+  colour RAM only during V-BLANK, many registers unreadable) - the same rule docs/01 learned on the console for
+  palette writes. SPR_2 double-buffers the VDP1 command list in VRAM (areas 0/1, toggled by a jump command at the
+  top) and sorts commands into priority buckets by rewriting link words. Frame-change modes: auto (1/60), fixed N
+  V-BLANKs, or manual (0xFFFF: wait for draw end, no erase - clear with a polygon; 0xFFFE: V-BLANK erase, don't
+  wait). **Changing horizontal resolution between the 320/640 and 352/704 families switches the SH-2 clock (26 <->
+  28 MHz) and resets VDP1/VDP2** (SCL_SetDisplayMode; same as SYS_CHGSYSCK). VDP2 cycle-pattern budget: more than 8
+  accesses per bank per cycle breaks the display (16-colour char 1/2/4 for x1, 1/2, 1/4 reduction; 256 col 2/4;
+  32K 4/8; 16.7M 8). MTH runs culling, lighting and transforms on the SCU DSP (MTH_PolyDataTrans*); the DSP library
+  is load/write/read/start/stop/check.
+* **System libraries (c07).** The SCU interrupt mask register is write-only, so SBL shadows it - write it only
+  through INT_SetMsk/INT_ChgMsk if SBL is linked. SCU vectors are master-only. The PCM/ADPCM library owns the SH-2
+  FRT (divider 128) and the SH-2 DMA, needs PCM_Task at least once per V-BLANK and PCM_VblIn in V-BLANK-IN; measured
+  CPU cost 10% for 44 kHz stereo PCM, 29-33% for 37.8-44 kHz stereo ADPCM. SND sample loads the 68K driver from
+  0x22002400 (cart space) with SCU DMA.
+* **Sound driver (c08) - what any Saturn sound start-up here must match.** Stop the 68000 (SMPC SNDOFF); write byte
+  **0x02 to 0x25B00400** (MEM4MB = 1, DAC18B = 0); clear 0x25A00000-0x25A0AFFF; copy SDDRVS.TSK to 0x25A00000 and
+  the area map to 0x25A0A000; start the 68000 (SNDON). The first 44 KB of sound RAM belong to the driver; data from
+  0x25A0B000; DSP work RAM on a 0x2000 boundary. Commands: 8 x 16-byte blocks at 0x25A00700 (code written last, or
+  the v1.30+ timing-flag handshake at 0x25A004E0/4E1); status at 0x25A00780. **Host access to sound RAM stalls the
+  68000 - split long copies into ~1 ms pieces.** Liveness: byte 0x25A08827 counts every 2 ms; version string at
+  0x25A01010; master volume 0x0F at 0x25B00401. PCM streams: SCSP always plays at 44.1 kHz, so other rates use the
+  pitch word (OCT in bits 14-11, FNS in 9-0; 16 kHz = 0x71CE); 2-16 buffers of 4K samples, position reported in 4K
+  steps. Always change maps after Sound Initial (10h), and send Mixer Change (87h) after every map change.
+* **Development flow (c09, c11-c14).** Programs are loaded at 0x06010000 (sample game) or 0x06002000+ and run with
+  the ICE after the boot ROM has shown its logo; SIMM images at 0x04020000; the CD simulator and the virtual CD
+  stand in for the drive. The virtual CD's builder enforces a usable **disc checklist**: track 1 MODE1; CD-DA never
+  track 1 and always last; lead-in MODE1; lead-out type = last track (CDDA if audio), >= 300 blocks; SEMIXA session
+  for XA discs with a MODE1 track (lead-in PSEC = 00h at POINT A0h); system area 16 sectors (IP.BIN); PVD at
+  00:02:16 (LBA 16) at the earliest; 2 s pause before audio tracks; CD-DA data little-endian in the source files.
+  Sample game warns it reads the pad in direct mode, which the standards forbid - games use SMPC commands.
