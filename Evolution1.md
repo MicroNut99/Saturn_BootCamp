@@ -60,11 +60,11 @@ The HTML set's figures and tables are GIFs; where a page's facts live only in an
 ATTRIBUTE value tables, the SCSP formula) this reading did not see them - a later reading should.
 
 The Developer Tool Kit CD is being read now (its section at the end says how and how far). Done so far: its release
-notes, the online manual 2.50's change history (errata against the English set) and all 52 Developer's Information
-notes (STN-1..52).
+notes, the online manual 2.50's change history (errata against the English set), all 52 Developer's Information
+notes (STN-1..52) and the whole FAQ (Ver. 1.03, all eleven sections).
 
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-the rest of the Tool Kit CD (FAQ, Software Creation Standard 3.00, tool guides, the TXT manuals, SBL/SGL source),
+the rest of the Tool Kit CD (Software Creation Standard 3.00, tool guides, the TXT manuals, SBL/SGL source),
 and the R-Type Leo Saturn notes docs/01 cites.
 
 ## Where the documents disagree (so far)
@@ -92,7 +92,7 @@ and the R-Type Leo Saturn notes docs/01 cites.
 | SMPC SR during INTBACK | b7 0, b6 1, b5 PDE, b4 RESB (SMPC manual ch 2) | b7 1, b6 PDL, b5 NPE, b4 RESB, b3-0 port modes (ch 3) | ch 3 (peripheral-control detail) - check |
 | SMPC quiet time after V-BLANK-IN | "300 ms" (one sentence, 2.2) | 300 us (everywhere else) | 300 us |
 | INTBACK issue point | VBI + 300 us .. V-BLANK-OUT (SMPC manual) | from the V-BLANK-OUT interrupt (docs/01, SBL manper.txt) | docs/01 - proven on the console |
-| STACK-S default | 0x06000D00-0x06000FFF (ST-040, May 1995) | 0x06000E00-0x06000FFF (HTML Disc format standard, 1996 set) | open; set STACK-S explicitly |
+| STACK-S default | 0x06000D00-0x06000FFF (ST-040, May 1995) | 0x06000E00-0x06000FFF (HTML Disc format standard, 1996 set; Tool Kit FAQ) | 0x06000E00 (two later sources agree); still set STACK-S explicitly |
 | STACK-M/S ranges, 1st Read Address range | not given / RAM-H only (ST-040) | STACK-M 0x0600B000-0x06100000, STACK-S 0x0600A200-0x06100000; 1st Read may also be RAM-L 0x00200000-0x00300000 (HTML) | HTML adds; ST-040 doesn't forbid |
 | Area codes | eight types; order of symbols and codes need not match (ST-040) | four types (J, T, U, E); keep the same order (HTML c03); "as of 4 Apr 1995" B, K, A, L abolished (Software Creation Standard 2.00) | J/T/U/E only, in the same order |
 | GFS file attribute bits | FORM1 0x80 (Programmer's Guide c05, App. C) | DIR is also 0x80 in the same list | a typo; FORM1 is presumably 0x08 - read it from SBL's `sega_gfs.h` |
@@ -100,7 +100,7 @@ and the R-Type Leo Saturn notes docs/01 cites.
 | Sound driver ranges | song 0-255, priority 0-7 (SND library, c07) | song 0-127, priority 0-31 "undecided" (driver manual, c08) | the driver manual (it is what parses the command) |
 | YAMAHA 3D sound height | 0 above, 32 front, 64 below, 96 behind (c08 4.2.1) | 0 below, 32 eye level, 64 above (c08 6.9.2) | open - only matters with that DSP program |
 | VCD sector rate / channel numbers | 75 or 150; channels 0-255 (VCD manual) | 1-65535; channels 0-250 (VCD supplement) | the supplement (later) |
-| Sequences per bank | up to 512 (Sound Tool Guide, production precautions) | song 0-127 (driver manual c08; slSoundRequest table) | 0-127 - the command byte the driver parses |
+| Sequences per bank | up to 512 (Sound Tool Guide, production precautions); up to 256 (FAQ, sound) | song 0-127 (driver manual c08; slSoundRequest table) | 0-127 - the command byte the driver parses |
 | Rotation parameter area | ROTSCROLL table 0x60 bytes (SGL Reference, slRparaInitSet) | 0x100 (SGL Tutorial 8-6) | reserve 0x100: A and B tables together are 0xC0 |
 | SGL sound pan | -127..127 (SGL Reference) | -128..+127 (SGL Tutorial 14-2) | -127..127; the low 3 bits are dropped anyway |
 | SGL text plane | NBG0, 64x64 cells (Reference slLocate; Tutorial 8-5, 8-10) | "rotary scroll screen" (Tutorial 8-12, once) | NBG0 |
@@ -1734,3 +1734,116 @@ any document here:
 Why this part matters to the next project: docs/01 learned several of these rules by losing builds on the console (no
 code in the cart, the cart's setup values, the A-bus write timing, SMPC timing). Sega had written them down by 1997.
 Every remaining STN rule is one the console will enforce whether or not an emulator does.
+
+**Part 2 - the FAQ (Ver. 1.03), read in full.** All eleven sections were read: development environment, programming
+in general, SBL, SGL, movies, graphics tools, sound, network, Software Creation Standard and other. These are Sega
+Technical Support's answers to developers' questions. They often give the measured figure or the exact address that
+the manuals leave out.
+
+* **Memory and boot.**
+  * **The 1st Read File loads from 0x06002000 + IP size up to 0x060FEFFF.** The boot ROM uses 0x060FF000-0x060FFFFF
+    during the load, so never load there; it is free afterwards. That settles STN-35's garbled range.
+  * 0x06000000-0x06001FFF belongs to the system: vectors and resident routines up to 0x06000DFF, the slave stack at
+    0x06000E00-0x06000FFF, the master stack at 0x06001000-0x06001FFF. The game may use the stack area once it moves
+    its stacks.
+  * The 1st Read File is the first file in ASCII order on the disc (file identifier 2). The program area may be at
+    most 63:04; beyond that it overwrites the security area.
+  * **Applications may use only trap vectors 0x20-0x3F.** 0x48-0x7F are not for users. Set vectors only with
+    SYS_SETSINT, and never rewrite the NMI vector, which handles the reset button.
+  * The white Saturn's boot ROM shows version 1.01, and no development board carries it. Sega's advice: check on a
+    retail console.
+* **Measured costs.**
+  * A RAM-H cache-line fill takes about 7 clocks per 16 bytes; RAM-L takes 56. A longword write takes 4 clocks to RAM-H
+    and 14 to RAM-L. The write buffer holds one longword.
+  * RAM-L is outside the SCU, so SCU-DMA can't reach it. **SCU-DMA only works between different buses.**
+  * Copying 256 bytes from RAM-H, in clocks per 4 bytes:
+
+    | Destination | CPU | CPU-DMA | SCU-DMA |
+    |---|---|---|---|
+    | VDP1 | 15.4 | 12.4 | **2.25** |
+    | VDP2 | 15.4 | 7.6 | **2.2** |
+    | SCSP | 32.8 | 32.7 | 26.8 |
+
+    SCU-DMA costs at least 20 clocks to set up and 12 to finish. It bursts: while it runs, a CPU cache miss or write
+    stalls until it ends.
+  * **The SH-2 divider at 0xFFFFFF00 (about 37-39 clocks) is not interrupt-safe.** SGL uses it, and the MAC
+    registers, internally.
+  * The GCC SH ABI:
+    * r0 holds the return value. r0-r3 are scratch.
+    * Arguments 1-4 go in r4-r7; the rest go on the stack.
+    * r8-r15 and PR are callee-saved. MACH and MACL may be clobbered.
+    * **SGL keeps GBR pointing at its system variables.**
+  * No C++ (hello world is 448 KB). Use unsigned types for right shifts: the SH-2 has no multi-bit arithmetic right
+    shift.
+* **Display.**
+  * **352 mode is 5 + 320 + 5 dots.** The aspect ratios are tabulated: 320 is 1:0.90 on NTSC and 1:1.10 on PAL. There
+    is no 1:1 mode.
+  * Switching between 320 and 352 always glitches the picture, because the dot clock changes. 320 <-> 640 and
+    352 <-> 704 don't, if the cycle patterns are right.
+  * **CRAM colour 2047 (in 2048-colour mode) is used by normal shadow.** Sprites must not use it.
+  * In VDP1 colour mode 5, **RGB codes 0x0001-0x7FFE are forbidden**.
+  * **VDP1 shows pixel value 0x8000 as transparent** (TrueMotion's advice: encode it as 0x8001).
+  * Hi-res modes get only cycle slots T0-T3. Hi-res Gouraud writes only the low 8 bits.
+  * VDP1 draws in command order whatever the priority bits say.
+  * **Load character, CLUT and Gouraud data into VDP1 VRAM only in V-blank or after drawing ends (EDSR)**, or textures
+    in use get corrupted. That is the same fault docs/01 met as "VDP1 list rewritten while drawn".
+* **SGL.**
+  * The FAQ lists slInitSystem's defaults in full (Part 1's SGL section has them).
+  * **VDP1 output appears 2 slSynch calls after it is registered.**
+  * Z sort uses only the integer part of Z. SGL clips only in Z; large X/Y overflow and draw garbage.
+  * A scale of 1.0 draws one dot too large; use ORIGINAL (0.99999).
+  * slSynch drops frames when late; slInitSynch always waits.
+  * **SGL functions must not run on the slave**, and **SGL programs must not live in RAM-L**.
+  * slInitSystem also loads an ASCII set at 0x25E00000 for RBG0.
+  * SBL's CD libraries can be used under SGL, if each side is re-initialised when switching.
+* **CD.**
+  * The tray-open check is `if (CDC_GetHirqReq() & CDC_HIRQ_DCHG) SYS_EXECDMP();`. Make it only from the main loop,
+    the V-blank interrupt or the CD error handler.
+  * Retry read errors a few times, never forever, then go to the multiplayer without a message.
+  * The CD buffer can be used as memory (GFS resident mode, up to 200 sectors).
+  * Pausing CD-DA to read data and resuming it is given step by step.
+  * **SCU-DMA from the CD block can make peripheral reads fail**, because it holds the bus. Read fewer sectors per
+    task.
+* **Peripherals.**
+  * PER_Init is forbidden; use PER_LInit with PER_KD_SYS.
+  * Sega Tap: ID 00 with 4 connectors. Multi Terminal 6: ID 10 with 6.
+  * **When devices on a multitap go dead:**
+    * lighten the V-blank work;
+    * don't let DMA bursts run from V-blank-in past V-blank-out;
+    * use PER_KD_PER;
+    * re-run PER_LInit a few times before believing "not connected".
+  * A mission stick on a multitap can't be read correctly (hardware).
+  * Digital-only games must still work with analog pads, keyboards and Mega Drive pads.
+* **Sound.**
+  * **Wave memory is at most ~468 KB.** The driver and its work take 0x0000-0xAFFF, and a map over 0x80000 doesn't
+    play on the console.
+  * The tick is 1 clock = 2 ms, with time bases 24-960. A waveform is at most 0xFFFF samples. Sequence volume is
+    0-255, default 128.
+  * **SND_Init and slInitSound initialise different shared work**: use one family.
+  * The driver files are **SDDRVS.TSK for the console**, SDDRV + SYSTBL for the sound box and SDDRVT for ST-V.
+  * The PCM pitch formula is given, as are the DIPAN mapping (00h centre; 01-0Fh attenuate left, 11-1Fh right, 3 dB
+    steps) and the direct-MIDI command format. The FAQ lists the driver 2.10 status codes.
+  * ADPCM: level B is 37.8 kHz and level C is 18.9 kHz. Decoding is all software and costs about twice a PCM stream.
+    Pad a non-44.1 kHz stream's end with ~0.21 s of silence, or the tail is cut.
+  * **A CD-DA track keeps `Pause 150`, and the track before it needs `PostGap 150`.**
+  * The SCSP's DSP runs 128 steps per sample (177 ns each), and CPU access to the SCSP is paced to that step.
+  * The DSP delay-buffer float format is a Yamaha secret. The FAQ doesn't give the microword layout either.
+* **Movies.** Raw video can't stream from a 2x CD. Clockwork Knight ran 288x144 at 30 fps. Decoding Cinepak into
+  RAM-H and then SCU-DMAing to VRAM beats decoding into VRAM. A TrueMotion index is 8 bytes per frame.
+* **Software Creation Standard answers.**
+  * The game must work with a multitap even for 1-2 players.
+  * **Opening the tray goes to the multiplayer at once, multi-disc games included.** The disc swap is: save, prompt,
+    tray open goes to the multiplayer, the new disc boots and checks the save.
+  * A, B and C must all do something.
+  * Saves should fit the internal 32 KB (512 blocks of 64 bytes; the multiplayer shows 461 free).
+  * Users' music CDs can't be played in-game.
+* **Development hardware.**
+  * CartDev + DevSaturn is a modified retail Saturn, and like one **it won't boot a CD-R until a system disc has been
+    booted ("COMPLETE")**. The unlock lasts until SMPC reset or power-off.
+  * The Programming Box's SIMM sits at 0x24000000 (16 MB). A data-cartridge emulation measured ~25 clocks per word
+    (4x RAM-L). The SS Checker catches only the hatched forbidden regions of the SCU map.
+
+Why this part matters to the next project: the FAQ is where Sega answered the questions this project will ask: where the 1st Read File
+may load, which vectors are free, how fast each copy path is, why a multitap goes dead, how a CD-DA track must be laid
+out. Several answers (VDP1 VRAM writes only in the blank, no code in the cart, retry then the multiplayer) are rules
+docs/01 learned on the console.
