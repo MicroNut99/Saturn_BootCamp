@@ -42,11 +42,11 @@ that, for these reasons:
 
 Read in full, every line: README.md, docs/01, and the PDFs *Saturn Introduction Manual* (ST-155), *Introduction to
 Saturn Game Development* (1994), *Saturn Overview Manual* (ST-103), *Developer Technical Support Saturn Training*
-(1994), *Disc Format Standards Specification Sheet* (ST-040), *SCU User's Manual* (ST-097), *VDP1 User's Manual* (ST-013) and its supplement, *Dual CPU User's Guide* (ST-202), *SCU Final
+(1994), *Disc Format Standards Specification Sheet* (ST-040), *SCU User's Manual* (ST-097), *VDP1 User's Manual* (ST-013) and its supplement, *VDP2 User's Manual* (ST-058, all
+15,388 lines), *Dual CPU User's Guide* (ST-202), *SCU Final
 Specifications: Precautions* (ST-210), *Developing PAL Compatible Software*.
 
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-*VDP2 User's Manual* (ST-058),
 *SCSP User's Manual* (ST-077), *SMPC User's Manual* (ST-169), `hyousi_tutorial.zip` (2,696 HTML pages: Sega's
 hardware manuals, Programmer's Guide, sound tools, SGL tutorial and reference), the Developer Tool Kit CD (SBL/SGL,
 samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes docs/01 cites.
@@ -66,6 +66,11 @@ samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes doc
 | VDP1 manual's first edition | 20 Feb 1994 (ST-013-R3 revision history) | 20 Mar 1994 (ST-13-SP1) | either; it is the version-1 chip edition |
 | CLUT entry MSB for RGB | "If RGB code, MSB = 0" (VDP1 manual 5.2) | RGB codes have MSB 1 (everywhere else in the same manual) | MSB 1 |
 | VDP1 jump mode 100b | "Jump Next" (DTS slide) | the pattern gives "Skip Next" | Skip Next |
+| VDP2 0x18000C (VRAMCE, VRAMSL) | VRAM change enable / select bits (VDP2 15.3 bit map) | "RESERVE", all bits unused (VDP2 16.1 register map) | treat as unused |
+| VDP2 RAMCTL bit 15 | CRKTE (VDP2 ch 6, 16.3) | unused (16.1 register map) | CRKTE |
+| VDP2 plane size 10b | 2 H x 2 V pages (15.3 bit map) | invalid, 11b = 2x2 (ch 4, 16.3) | 11b = 2x2 |
+| VDP2 CRAM mode 2 | "RGB each 5 bits" (15.3 bit map) | RGB each 8 bits, 1024 colours (ch 3, 16.3) | 8 bits |
+| VDP2 extended colour calc, line colour on, both enables 1, CRAM mode 0 | 2:1:0 (Table 12.2) | 2:1:1 in the CRAM mode 2 row; 2:1:0 sums to 3/4 | likely 2:1:1 - check on the console |
 
 ## Notes, by source
 
@@ -600,3 +605,369 @@ TARGET BIGBOX, 2 = TARGET MODEL M, 3 = final. Tools: Hitachi C compiler/asm/link
   (VER = 1) has them. On v0: speed up shrinking by storing pre-reduced sprites; avoid many small elements (pre-clip
   overhead up to 5 clocks per line). Read MODR to know which. (The first edition date: supplement says 20 Mar 1994,
   the manual says 20 Feb 1994.)
+
+### VDP2 User's Manual ST-58-R2 v1.1 (1 Jun 1994)
+- VDP2 base 0x05E00000: VRAM 0x000000-0x0FFFFF (4 or 8 Mbit), CRAM 0x100000-0x17FFFF (4 KB = 32 Kbit), registers
+  0x180000-0x1BFFFF (abs 0x05F80000). VDP2 VRAM reads have priority over CPU/DMA (CPU waits). VRAM: byte/word/long
+  access. CRAM and registers: word/long only, no bytes; access may disturb the picture. Most registers clear to 0 at
+  reset and must be set.
+- Screens: NBG0-3, RBG0-1, LNCL (line colour, only for colour calc), BACK, EXBG (external input, uses NBG1's settings;
+  NBG1 unavailable then). With RBG1 on, normal screens can't show (RBG1 uses NBG0's registers). Windows W0, W1 (rect or
+  line window), SW (sprite window); window uses: transparency, colour-calc area, rotation parameter switching.
+- Table 1.4: NBG0/1: 16, 256, 2048, 32,768, 16.7M colours; NBG2/3: 16 or 256 only; RBG0: up to 16.7M; RBG1: up to
+  32,768 (table). Char 1x1 or 2x2 cells; pattern name 1 or 2 words; plane 1x1/2x1/2x2 pages; planes per map 4
+  (normal), 16 (rotation). Bitmap: NBG0/1 512x256 ... 1024x512; RBG0 512x256 or 512x512; NBG2/3, RBG1 none. Scale:
+  NBG0/1 1/4 to 256x (NBG2/3 are fixed at 1x); RBG any. Line & vertical cell scroll NBG0/1 only. Mosaic all (RBG
+  horizontal only). Priority 3-bit; sprites up to 8 priority values chosen per character; scroll screens per screen
+  (special priority: per character / per dot). Colour calc 2 images (4 with extended), 32 ratios, sprites 8 ratios;
+  gradation (horizontal blur of one screen). Colour offset: 2 sets of RGB offsets, per screen select. Shadow: normal
+  (scroll only) and MSB shadow (scroll + sprites).
+- TV modes (Table 2.1): normal A 320 / B 352; hi-res A 640 / B 704; heights 224, 240, 256 (PAL only), interlaced 448,
+  480, 512 (PAL only); exclusive monitor 320/352/640/704 x 480 non-interlace (31 kHz or Hi-Vision). Special hi-res
+  graphics (exclusive hi-res) joins NBG0+NBG1: same tables, both x2 coordinate increment (50% reduction), NBG1 H scroll
+  = NBG0 + 1, same V scroll, CRAM mode 0, same priority, no line colour, special priority mode 0, no colour calc.
+- TVMD 0x180000 (R/W): b15 DISP (0 = blank: VRAM freely accessible by CPU/DMA; change 0->1 in vblank), b8 BDCLMD
+  (border: 0 black, 1 back screen; also the whole screen when DISP = 0; setting BDCLMD = 1 before DISP was ever 1 after
+  reset shows the back screen wrong; with per-line back colour the border uses the last line's colour), b7-6 LSMD
+  (00 non-interlace, 01 prohibited, 10 single, 11 double), b5-4 VRESO (00 224, 01 240, 10 256 PAL only, 11 prohibited;
+  ignored in exclusive monitor = 480), b2-0 HRESO (000 320, 001 352, 010 640, 011 704, 100 excl 320 31kHz, 101 excl
+  352 Hi-Vision, 110 excl 640, 111 excl 704). Changing from exclusive monitor back to normal requires a VDP2 reset.
+  Exclusive monitor: non-interlace only.
+- EXTEN 0x180002: b9 EXLTEN (HV counter latch on external signal e.g. light gun; else latched when EXTEN is read),
+  b8 EXSYEN (external sync), b1 DASEL, b0 EXBGEN. EXBG uses NBG1's bits (list of NBG1 register bits).
+- TVSTAT 0x180004 (read): b9 EXLTFG, b8 EXSYFG (cleared on read), b3 VBLANK, b2 HBLANK, b1 ODD (1 in non-interlace),
+  b0 PAL. HCNT 0x180008: 10 bits, normal mode H8-H0 in b9-1 (b0 invalid, 2-dot units), hi-res H9-H0, exclusive ...
+  VCNT 0x18000A: normal/hi-res V8-V0 in b9-1 (b0 invalid; double interlace b0 = field: 0 odd, 1 even), exclusive
+  V9-V0.
+- VRAM map: 4 Mbit: A0 0-1FFFF, A1 20000-3FFFF, B0 40000-5FFFF, B1 60000-7FFFF (128 KB banks). 8 Mbit: 256 KB banks
+  to 0xFFFFF. Programs for 4 Mbit run on 8 Mbit, not vice versa. VRSIZE 0x180006: b15 VRAMSZ (0 4 Mbit, 1 8 Mbit) -
+  set before writing VRAM; b3-0 VER (first = 0).
+- RAMCTL 0x18000E: b15 CRKTE (coefficient table in CRAM: needs CRAM mode 1, upper half 0x100800-0x100FFF becomes
+  coefficients), b13-12 CRMD (0: 15-bit 1024 colours, written mirrored to both halves; 1: 15-bit 2048; 2: 24-bit 1024
+  (32-bit entries); 3 prohibited; set before writing CRAM), b9 VRBMD, b8 VRAMD (partition B / A into 2 banks), b7-0
+  RDBS (rotation data bank select: per bank A0 b1-0, A1 b3-2, B0 b5-4, B1 b7-6). Don't use 4 VRAM banks for
+  coefficients when CRKTE = 1. CRAM entry 15-bit: b15 CC (colour-calc enable in special colour calc mode 3), B G R
+  5:5:5 (output with 000 appended); 24-bit: b31 CC, b23-16 B, b15-8 G, b7-0 R.
+- VRAM access per display cycle: normal mode 8 slots T0-T7, hi-res/exclusive 4 (T0-T3). Access kinds: NBG pattern name
+  read, NBG character/bitmap read, NBG0/1 vertical cell scroll read, CPU R/W, no access; RBG0 pattern name / character
+  / coefficient reads and RBG1 reads occupy whole banks (chosen by RDBS; RBG1 fixed: B1 pattern names, B0 characters)
+  and override that bank's cycle register. Unpartitioned: A0 register used for A, B0 for B. Set "no access" in all
+  unused slots; an access to a table not in that bank gets nothing and the screen is wrong.
+- Pattern name reads per cycle: 1 (x1), 2 (x1/2), 4 (x1/4 reduction); only one of A0/B0 and one of A1/B1 may hold
+  them. Character reads per cycle: 16 colours 1/2/4 (x1, 1/2, 1/4); 256: 2/4; 2048: 4; 32,768: 4; 16.7M: 8.
+  Character read slot limits relative to the pattern name slot (normal mode): PN at T0 -> CG at T0-T2, T4-T7;
+  T1 -> T0-T3, T5-T7; T2 -> T0-T3, T6-T7; T3 -> T0-T3, T7; T4 -> T0-T3; T5 -> T1-T3; T6 -> T2, T3; T7 -> T3. Hi-res:
+  T0 -> T0-T2; T1 -> T1-T3; T2 -> T0, T2, T3; T3 -> T0, T1, T3. (Only with NBG0/1 PN at T0 are there no limits.)
+  Vertical cell scroll: NBG0 at T0/T1, NBG1 at T0-T2, same bank, NBG0 first.
+- CPU access in display: needs CPU slots; granted only in them (reads wait; two-word writes don't wait). Selected per
+  VRAM-A or VRAM-B, not per bank. With partitioned VRAM: CPU command in BOTH bank 0 and bank 1 registers at the same
+  timings, and "no access" in both banks in the slot before (for consecutive CPU slots, only before the first). [This
+  is R-Type Leo's rule.] A display access command for a screen whose ON bit is 0 becomes a CPU slot. All slots CPU/no
+  access on an unpartitioned VRAM = CPU always allowed (use as work RAM / swap as framebuffer). Don't partition if the
+  CPU must access during display (more limits); normally partitioning is more efficient.
+- Example (normal, A and B partitioned; NBG0 256 col x1/2 no vcs; NBG1 256 x1 with vcs; NBG3 256 x1; CPU on A):
+  A0: N1CE N0PN N1PN N0PN NA CPU CPU NA; A1: N3PN NA N1PN NA NA CPU CPU N3CG; B0: N0CG N0CG N1CG N1CG NA N0CG N0CG
+  N3CG; B1: N0CG N0CG N1CG N1CG NA N0CG N0CG NA.
+- Cycle registers (write-only): CYCA0L 0x180010 (T0 b15-12, T1 b11-8, T2 b7-4, T3 b3-0), CYCA0U 0x180012 (T4-T7),
+  CYCA1L/U 0x180014/16, CYCB0L/U 0x180018/1A, CYCB1L/U 0x18001C/1E. Commands: 0-3 NBG0-3 pattern name; 4-7 NBG0-3
+  character; 8-B prohibited; C NBG0 vertical cell scroll; D NBG1 vcs; E CPU R/W; F no access.
+  [R-Type Leo set 4567 FEEE / FFFF FEEE / 0123 FEEE / FFFF FEEE = A0: N0-3 CG at T0-3, CPU T4, NA T5-7; A1: NA x4,
+  CPU T4, NA; B0: N0-3 PN T0-3, CPU T4; B1: NA, CPU T4.]
+- BGON 0x180020 (write-only): b12 R0TPON, b11 N3TPON, b10 N2TPON, b9 N1TPON (or EXBG), b8 N0TPON (or RBG1): 1 =
+  transparent code displayed as colour; b5 R1ON, b4 R0ON, b3-0 N3ON-N0ON. R1ON needs R0ON; both on -> no NBGs, B0 =
+  RBG1 characters, B1 = RBG1 pattern names; set N0-3ON = 0 then.
+- Cell format: cell 8x8; character 1x1 or 2x2 cells; page 64x64 cells (64x64 1x1 characters or 32x32 2x2 characters); plane 1x1/2x1/2x2
+  pages; map 2x2 planes (normal) / 4x4 (rotation); map register + offset give each plane's pattern name table address.
+  Bitmap: 512x256, 512x512, 1024x256, 1024x512.
+- Cell dot sizes: 16 colours 4 bits (32 B/cell), 256: 8 (64 B), 2048: 16 bits (low 11 used, 128 B), 32,768 RGB 16
+  bits (128 B), 16.7M RGB 32 bits (MSB + low 24, 256 B). 2048 becomes 1024 in CRAM modes 0, 2. Cells on 0x20
+  boundaries. 4-bit cell: each word = 4 dots, high nibble leftmost.
+- (VDP2, lines 2199-3398.) 8-bit cell: 1 byte/dot row-major; 16-bit: 1 word/dot; 32-bit: 2 words/dot (MSW first).
+  Transparent dot: palette format = all dot bits 0 (so palette entry 0 of each palette unusable unless xxTPON = 1); RGB
+  = MSB 0. RGB 32,768: b15 transparent flag, B G R 5:5:5 = upper 5 of 8 bits; 16.7M: b31 flag, b23-16 B, G, R.
+- Character pattern of 2x2 cells: cells stored consecutively (0 UL, 1 UR, 2 LL, 3 LR).
+- CHCTLA 0x180028 (W): b13-12 N1CHCN (0 16, 1 256, 2 2048, 3 32,768 [EXBG: 16.7M]), b11-10 N1BMSZ, b9 N1BMEN, b8 N1CHSZ;
+  b6-4 N0CHCN (0 16, 1 256, 2 2048, 3 32,768, 4 16.7M [normal mode only]; also RBG1), b3-2 N0BMSZ (0 512x256, 1 512x512,
+  2 1024x256, 3 1024x512), b1 N0BMEN, b0 N0CHSZ (0 1x1, 1 2x2 cells). CHCTLB 0x18002A: b14-12 R0CHCN (16.7M normal only;
+  RBG0 can't display in exclusive monitor), b10 R0BMSZ (0 512x256, 1 512x512), b9 R0BMEN, b8 R0CHSZ, b5 N3CHCN (0 16,
+  1 256), b4 N3CHSZ, b1 N2CHCN, b0 N2CHSZ. Colour-count interactions: NBG0 2048/32,768 -> no NBG2; NBG0 16.7M -> no
+  NBG1-3; NBG1 2048/32,768 -> no NBG3.
+- Page = 64x64 cells. Pattern name table sizes / boundaries: 1 word 1x1: 8 KB (0x2000); 1 word 2x2: 2 KB (0x800);
+  2 words 1x1: 16 KB (0x4000); 2 words 2x2: 4 KB (0x1000). Row-major.
+- Pattern name data (26 bits): character number 15 (address / 0x20; bit 14 unused with 4 Mbit VRAM), palette number
+  7 (added above the dot colour: 16-col: pal(7)<<4 | dot; 256: pal bits 6-4 << 8 | dot; 2048: dot 11 bits only), special
+  function 2 (PR special priority, CC special colour calc), flip 2. 2-word form: b31 V flip, b30 H flip, b29 PR, b28 CC,
+  b22-16 palette, b14-0 character. 1-word forms (Table 4.6): CNSM 0: 10-bit char number (bits 9-0; 2x2: bits 11-2 of the
+  number, i.e. low 2 bits from... ) + flips; CNSM 1: 12-bit number, no flips. 16 colours: 4-bit palette in b15-12;
+  other: 3-bit palette in b14-12 (b15 ignored). The rest from PNCN supplement.
+- PNCN0-3 0x180030/32/34/36, PNCR 0x180038 (W): b15 PNB (0 = 2 words, 1 = 1 word), b14 CNSM, b9 SPR, b8 SCC, b7-5
+  SPLT6-4 (supplementary palette high bits), b4-0 SCN4-0 (supplementary character number high bits).
+- PLSZ 0x18003A (W): b1-0 N0, b3-2 N1, b5-4 N2, b7-6 N3, b9-8 RA, b13-12 RB plane size (00 1x1, 01 2x1, 10 prohibited,
+  11 2x2); b11-10 RAOVR, b15-14 RBOVR screen-over (00 repeat display area; 01 repeat the over pattern name character
+  (cell format only); 10 transparent outside; 11 force area 0-512 x 0-512 and transparent outside (a 256-tall bitmap then
+  shows twice)). NBG0/1 with 1/4 reduction: plane size must not be 2x2.
+- Map: normal 2x2 planes (A-D), rotation 4x4 (A-P). Plane address = (map offset 3 bits << 6 | map register 6 bits)
+  scaled by Table 4.8: 1 page/plane: 1w 1x1 bits 6-0 x 0x2000; 1w 2x2 bits 8-0 x 0x800; 2w 1x1 bits 5-0 x 0x4000; 2w 2x2
+  bits 7-0 x 0x1000. 2x1 pages: drop bit 0, double the unit; 2x2: drop bits 1-0, x4. (4 Mbit: top used bit unused.)
+  With 1/4 reduction (NxZMQT) NBG0's map becomes 2x4 planes: its own A-D on top, NBG2's map registers A-D below
+  (NBG1 likewise takes NBG3's) - fig 4.16; the text's "map size becomes normal" is a translation slip.
+- MPOFN 0x18003C: N0MP8-6 b2-0, N1 b6-4, N2 b10-8, N3 b14-12; MPOFR 0x18003E: RA b2-0, RB b6-4. Bitmap: base =
+  map offset x 0x20000.
+- MPABN0 0x180040 (b13-8 plane B, b5-0 A), MPCDN0 0x180042 (D, C); N1 0x180044/46; N2 0x180048/4A; N3 0x18004C/4E.
+- Rotation map registers: MPABRA..MPOPRA 0x180050-0x18005E (planes A-P for parameter A, two per
+  word: low 6 bits first plane, b13-8 second), MPABRB..MPOPRB 0x180060-0x18006E (parameter B).
+- Bitmaps: normal 512x256 / 512x512 / 1024x256 / 1024x512; rotation 512x256 / 512x512. A 512-wide bitmap repeats
+  horizontally in >512-pixel modes; 256-tall repeats vertically in 480-line modes. Sizes: 512x256: 64 KB (4 bpp), 128
+  KB (8), 256 KB (16), 512 KB (32); 512x512 and 1024x256 double; 1024x512 4 bpp 256 KB, 8 bpp 512 KB, 16 bpp 1 MB (32 bpp
+  not listed). Bitmap base on 0x20000 boundary = map offset x 0x20000. Row-major, 4 bpp high nibble first. Can exceed
+  VRAM (wraps vertically).
+- BMPNA 0x18002C: N0BMPR b5, N0BMCC b4, N0BMP6-4 b2-0; N1BMPR b13, N1BMCC b12, N1BMP6-4 b10-8. BMPNB 0x18002E: R0BMPR
+  b5, R0BMCC b4, R0BMP6-4 b2-0. 16-colour bitmap palette = BMP(3 bits) << 4 (low bits 0); 256: BMP(3) << 8; 2048: dot.
+- Display area: normal cell 1x1 pages: 1024x1024 (no reduction or 1/2), 2x1: 2048x1024, 2x2: 2048x2048; with 1/4
+  reduction 1x1: 1024x2048, 2x1: 2048x2048 (2x4 planes of 512x512
+  or 1024x512 pixels; 2x2 not allowed); bitmap = bitmap size; normal screens wrap. Rotation cell: 1x1 pages 2048x2048, 2x1 4096x2048, 2x2 4096x4096; bitmap 512x256 / 512x512; over-process as PLSZ RxOVR.
+- OVPNRA 0x1800B8 / OVPNRB 0x1800BA: screen-over pattern name (1-word format + PNCR supplement; not for bitmaps).
+- MZCTL 0x180022: b15-12 MZSZV (1-16 dots; 2-32 in interlace), b11-8 MZSZH (1-16), b4 R0MZE, b3-0 N3-N0MZE (N0 = or
+  RBG1). Mosaic in double interlace forces single-interlace display; mosaic on NBG0/1 disables vertical cell scroll;
+  RBG horizontal only.
+- Screen scroll: NBG0/1 scroll values 11.8 fixed point (integer b26-16, fraction b15-8 of a 32-bit pair); NBG2/3
+  integer only (11 bits). Values past the area wrap.
+- Scroll value regs (W): SCXIN0 0x180070 (b10-0), SCXDN0 0x180072 (fraction b15-8), SCYIN0 0x180074,
+  SCYDN0 0x180076; NBG1 0x180080-86; NBG2 SCXN2 0x180090, SCYN2 0x180092; NBG3 0x180094/96. Positive values only; can
+  be changed in H retrace for raster effects.
+- Zoom (NBG0/1 only; NBG2/3 fixed 1): display X = incX x Hcnt + scrollX (fractions dropped). ZMXIN0 0x180078 (int b2-0),
+  ZMXDN0 0x18007A (frac b15-8), ZMYIN0 0x18007C, ZMYDN0 0x18007E; NBG1 0x180088-8E. Increment < 1 enlarges, > 1 reduces.
+  ZMCTL 0x180098: N0ZMHF b0, N0ZMQT b1, N1ZMHF b8, N1ZMQT b9: 00 no reduction (inc <= 1); HF up to 1/2 (inc <= 2;
+  16/256 colours only); QT up to 1/4 (inc <= 4; 16 colours only). Costs: NBG0 16 col 1/4 or 256 col 1/2 -> no NBG2;
+  NBG1 likewise -> no NBG3. (More pattern/character reads per cycle.)
+- Line scroll (NBG0/1): table in VRAM, per line or every 2/4/8 lines (interlace doubles: single-density 2/4/8/16;
+  double-density 1/2/4/8); entries in order: H scroll (int word, frac word), V scroll (int, frac), H increment (int,
+  frac), only the enabled ones; values relative (added to the registers). For intervals >= 2, unspecified lines'
+  vertical coordinates come from the vertical increment register. Vertical cell scroll (NBG0/1): one V scroll value
+  (int word + frac word) per 8-pixel column, left to right; if both NBG0 and NBG1 use it, interleave NBG0/NBG1 per
+  column; needs the VCS read slot in the cycle pattern; mosaic wins over it.
+- SCRCTL 0x18009A: NBG0 b5-4 LSS (interval), b3 LZMX (per-line H zoom), b2 LSCY, b1 LSCX, b0 VCSC; NBG1 b13-8 same.
+  LSTA0U/L 0x1800A0/A2, LSTA1U/L 0x1800A4/A6: line scroll table address (18 bits x 4; b18-16 in U, b15-1 in L).
+  VCSTAU/L 0x18009C/9E: vertical cell scroll table address (x 4). 4 Mbit: top address bit ignored.
+- Rotation (RBG0/RBG1): two parameter sets A and B in VRAM tables, read every line; RBG0 shows A or B or both (switched
+  inside the screen); RBG1 only B and needs RBG0 on; no normal screens then. Parameter A can also scale/rotate the VDP1
+  framebuffer. Coordinate maths: view point P, centre C, matrix A-I (only A-F used), shift M, screen start Xst/Yst/Zst,
+  per-line deltas dXst/dYst, per-dot deltas dX/dY, scale kx/ky, coefficient table KAst/dKAst/dKAx. X = kx (Xsp + dX
+  Hcnt) + Xp; Y = ky (Ysp + dY Hcnt) + Yp, with Xsp = A((Xst + dXst Vcnt) - Px) + B((Yst + dYst Vcnt) - Py) + C(Zst -
+  Pz), Xp = A(Px - Cx) + B(Py - Cy) + C(Pz - Cz) + Cx + Mx, dX = A dX + B dY, etc. k = perspective coefficient (per
+  line for X-axis rotation, per dot for Y-axis rotation) - from the coefficient table.
+- RBG0/RBG1 image data can't be shared with NBGs or each other and needs its own banks: RBG1 pattern names in B1,
+  characters in B0. RDBS per bank: 00 not RBG0, 01 coefficient table, 10 pattern name table, 11 character/bitmap. Set
+  coefficient bank only if per-dot coefficients; no PN bank for bitmap; cycle registers of RBG0 banks ignored; RBG1 on
+  -> B0, B1 RDBS must be 00. CRAM coefficients: don't also set 01 in VRAM.
+- Parameter formats (32-bit each, 2's complement): Xst, Yst, Zst: sign + 12.10; dXst, dYst, dX, dY: sign + 2.10;
+  A-F: sign + 3.10; Px, Py, Pz, Cx, Cy, Cz: 16-bit sign + 13 integer (one word); Mx, My: sign + 13.10; kx, ky: sign +
+  7.16; KAst: 16.10 unsigned; dKAst, dKAx: sign + 9.10. Only Xst, Yst, KAst re-read per line by default (the read
+  control register can make them read every line).
+- Rotation parameter table, 0x60 bytes per set, 2 words per item: +00 Xst, +04 Yst, +08 Zst, +0C
+  dXst, +10 dYst, +14 dX, +18 dY, +1C A, +20 B, +24 C, +28 D, +2C E, +30 F, +34 Px (1 word), +36 Py, +38 Pz, +3A
+  ignored, +3C Cx, +3E Cy, +40 Cz, +42 ignored, +44 Mx, +48 My, +4C kx, +50 ky, +54 KAst, +58 dKAst, +5C dKAx. Set B
+  goes at A + 0x80 (0x60-0x7F unused).
+- RPRCTL 0x1800B2 (W): b0 RAXSTRE, b1 RAYSTRE, b2 RAKASTRE; b8-10 the same for B. 1 = re-read that item at the next
+  parameter read; the bit then clears itself, so per-line re-reading means setting it every line.
+- RPTAU/L 0x1800BC/BE: table address RPTA18-1. RPTA6 ignored (0 = A, 1 = B). Lead A = (high 12 bits RPTA18-7) x 0x100
+  + (RPTA5-1) x 4; B = that + 0x80. Example: value 0x00170 or 0x00130 -> A at 0x00260, B at 0x002E0. (Checked: the
+  example agrees with the formula.)
+- Rotated read-out of the VDP1 framebuffer uses parameter A's Xst, Yst, dXst, dYst, dX, dY. Show the sprite through
+  parameter A = rotates with RBG0; through B = rotates on its own. Precision: line-start coordinate 20 bits (sign +
+  10.9), horizontal increment 12 bits (sign + 2.9). VDP1 TV mode must be "rotation 16" or "rotation 8".
+- RPMD 0x1800B0 (W) b1-0: 0 = parameter A, 1 = B, 2 = switch A/B per dot by the MSB of A's coefficient data, 3 =
+  switch via the rotation parameter window (transparent-process window area shows B, the rest A). Always live, so
+  time the write. Mode 2: B can't read per-dot coefficients (ignored); mode 3: both can. RBG1 shown -> mode 0.
+- Coefficient tables (6.4): per-line coefficients must be in VRAM; per-dot in VRAM (a bank set to RDBS 01) or in the
+  second half of CRAM (0x100800-0x100FFF; set CRKTE = RAMCTL b15 and CRAM mode 1; that half then holds no colours; with
+  CRKTE=1 no VRAM bank as coefficient). Only the low 10 bits of the integer coefficient address are used for CRAM.
+  Coefficient modes: 0 = kx and ky, 1 = kx, 2 = ky, 3 = Xp (after rotation).
+- Line colour from coefficient data: the 7-bit field of the coefficient word supplies the low 7 bits, the line colour
+  table supplies the top 4 bits of an 11-bit CRAM address. Which coefficient table supplies it: RPMD 0 -> A; 1 -> B;
+  2 -> A for both; 3 -> A for A's dots, B for B's; with RBG1 shown -> A for both.
+- Coefficient formats: 2 words, modes 0-2: word0 b15 transparent, b14-8 line colour (7 bits), b7 sign, b6-0 integer;
+  word1 16-bit fraction. 1 word, modes 0-2: b15 transparent, b14 sign, b13-10 integer (4), b9-0 fraction (10). Mode 3,
+  2 words: word0 b15 transp, b14-8 line colour, b7 sign, b6-0 integer high 7; word1 b15-8 integer low 8, b7-0 fraction
+  8. Mode 3, 1 word: b15 transp, b14 sign, b13-2 integer (12), b1-0 fraction (2).
+- Coefficient MSB: transparent dot when 1, except RPMD 2: A's MSB picks B for that dot. RBG1's MSB always transparency.
+- Coefficient table address: 2 words: offset LSB = 0x40000, KAst/dKAst/dKAx integer LSB = 4; 1 word: 0x20000 and 2.
+  KTAOF 0x1800B6: RAKTAOS2-0 b2-0, RBKTAOS2-0 b10-8. Lead = offset x 0x40000 (low 2 bits) + KAst int x 4 (2-word), or
+  offset (3 bits) x 0x20000 + KAst int x 2 (1-word).
+- KTCTL 0x1800B4 (W): b0 RAKTE (use table), b1 RAKDBS (0 = 2 words, 1 = 1 word), b3-2 RAKMD, b4 RAKLCE (line colour
+  from coefficients; 2-word only); B in b8-12.
+- RAMCTL 0x18000E (R/W): b15 CRKTE, b13-12 CRMD, b9 VRBMD, b8 VRAMD, b7-0 RDBS B1,B0,A1,A0 (2 bits each).
+- Chapter 7, line screens. Line colour screen (LNCL; used only in colour calculation): table of 11-bit CRAM addresses,
+  one word per line (non-interlace and double-density; double-density stores both fields together), per 2 lines in
+  single-density interlace; single-colour mode uses the first entry. CRAM modes 0/2 ignore the MSB of the address.
+  LCTAU/L 0x1800A8/AA: b15 of U = LCCLMD (0 single, 1 per line), LCTA18-0; address = value x 2.
+- Back screen (BACK; shows where nothing else does): one word per line, RGB 5:5:5 (b14-10 B, b9-5 G, b4-0 R; low 3
+  bits padded with 0). BKTAU/L 0x1800AC/AE: b15 BKCLMD (0 single, 1 per line), BKTA18-0; address = value x 2. (Back
+  table address register "write-only"; line colour register's access isn't stated.)
+- Chapter 8 windows: W0, W1 (normal: rectangle or per-line), SW (sprite window: from the MSB of sprite data). Each
+  screen chooses which windows apply, inside or outside, combined AND/OR. Coordinates are TV-screen (H/V counter), not
+  scroll. Rectangle border counts as inside; start > end (either axis) = whole screen outside.
+- WPSX0 0x1800C0, WPSY0 C2, WPEX0 C4, WPEY0 C6; W1 at C8-CE. X b9-0, Y b8-0. X meaning by graphics mode: normal: X9-1 =
+  H8-H0 (b0 invalid); hi-res: X9-0 = H9-H0; exclusive normal: b9 invalid, H8-H0; exclusive hi-res: b9 invalid, X8-0 =
+  H9-H1 (2-pixel units). Y: single-density interlace = V counter of each field; double-density: LSB invalid...
+- Y bits: non-interlace and single-density interlace: Y8-0 = V8-V0 (single-density: V counter of
+  each field); double-density: Y8-1 = V7-V0, Y0 invalid; exclusive monitor: V8-V0.
+- Normal line window: per-line H start/end in a VRAM table (10-bit start word, 10-bit end word = 4 bytes per line;
+  per line in non-interlace and double-density (both fields stored), per 2 lines in single-density); vertical extent
+  from WPSY/WPEY. Border inside; start > end = whole screen outside. LWTA0U/L 0x1800D8/DA, LWTA1U/L 0x1800DC/DE (W):
+  b15 of U = W0LWE / W1LWE (make the normal window a line window), LWTA18-1; address = (18-bit value) x 4.
+- Sprite window SW: the MSB of frame-buffer sprite data, only when all sprite data is palette format and the type is
+  2-7; MSB 1 = inside. SPCTL 0x1800E0 (W): b13-12 SPCCCS, b10-8 SPCCN, b5 SPCLMD, b4 SPWINEN, b3-0 SPTYPE. SPWINEN only
+  with SPCLMD 0 and types 2-7; it costs the MSB shadow. Never SPWINEN=1 with SPCLMD=1.
+- Window processes (8.2): (1) transparency window - forces the active area transparent, per screen; (2) rotation
+  parameter window (RPMD 3) - B's image in the active area, A's outside; (3) colour calculation window - colour
+  calculation is NOT done in the active area.
+- WCTLA 0x1800D0 (NBG0 or RBG1 b7-0; NBG1 or EXBG b15-8), WCTLB 0x1800D2 (NBG2, NBG3), WCTLC 0x1800D4 (RBG0 b7-0,
+  sprite b15-8), WCTLD 0x1800D6 (rotation parameter b7-0 - no SW bits; colour calc b15-8). Per byte: b7 LOG (0 = OR,
+  1 = AND), b5 SWE, b4 SWA, b3 W1E, b2 W1A, b1 W0E, b0 W0A; xxE 1 = use window; xxA 0 = inside is active, 1 = outside.
+  All enables 0: LOG 0 -> whole screen inactive, LOG 1 -> whole screen active. Using SW needs SPWINEN = 1.
+- Chapter 9, sprite data. Framebuffer is all 8-bit or all 16-bit pixels; 16-bit may mix palette and RGB. Types 0-7
+  (16-bit), 8-F (8-bit). Bits (MSB first):
+  0: PR1 PR0 CC2 CC1 CC0 DC10-0; 1: PR2-0 CC1-0 DC10-0; 2: SD PR0 CC2-0 DC10-0; 3: SD PR1-0 CC1-0 DC10-0;
+  4: SD PR1-0 CC2-0 DC9-0; 5: SD PR2-0 CC0 DC10-0; 6: SD PR2-0 CC1-0 DC9-0; 7: SD PR2-0 CC2-0 DC8-0;
+  8 (byte): PR0 DC6-0; 9: PR0 CC0 DC5-0; A: PR1-0 DC5-0; B: CC1-0 DC5-0; C: SP0 DC6-0 (SP0 = PR0 and DC7);
+  D: SP0 SC0 DC5-0 (DC7, DC6 shared); E: SP1 SP0 DC5-0; F: SC1 SC0 DC5-0. SD = shadow (or sprite window) bit.
+  Missing high bits read 0. RGB sprite data: PR, CC, SD treated 0 (uses register 0).
+- Sprite colour mode SPCLMD: 0 = all palette; 1 = mixed - MSB 0 palette (that type's MSB then read as 0), MSB 1 RGB
+  5:5:5 (B b14-10, G b9-5, R b4-0). Not 1 with 8-bit pixels.
+- Priority: PR bits pick one of 8 priority number registers PRISA-D 0x1800F0-F6 (S0 b2-0 / S1 b10-8 at F0, S2/S3 F2,
+  S4/S5 F4, S6/S7 F6), 3-bit numbers; higher number = in front; priority 0 = transparent (not shown).
+- Colour calculation per sprite: SPCCCS 0: prio <= SPCCN; 1: prio = SPCCN; 2: prio >= SPCCN; 3: colour data MSB = 1
+  (RGB sprites then always calculated). Only when SPCCEN in the colour calc control register is 1.
+- Ratio: CC bits pick CCRSA-D 0x180100-106 (S0 b4-0, S1 b12-8, ...), 5 bits: value n -> top:second = (31-n):(1+n),
+  i.e. 0 = 31:1, 15 = 16:16, 31 = 0:32. Used only when CCMD (colour calc control) = 0.
+- Chapter 10 pixels: palette pixels = 11-bit CRAM address; the screen's 3-bit CRAM offset is added to the top 3 bits;
+  CRAM modes 0/2 ignore the MSB. Sprite pixel widths: types 0-3,5 11 bits; 4,6 10; 7 9; C-F 8; 8 7; 9-B 6. Line colour
+  screen has no offset: its 11-bit value is the address.
+- Scroll palette pixel: 16 colours = 7-bit palette no. + 4-bit code; 256 = 3-bit palette (b10-8)
+  + 8-bit code; 2048 = 11-bit code. CRAOFA 0x1800E4 (W): N0CAOS b2-0, N1 b6-4, N2 b10-8, N3 b14-12; CRAOFB 0x1800E6:
+  R0CAOS b2-0, SPCAOS b6-4. Offset = value x 0x200 (CRAM mode 0/2) or x 0x400 (mode 1).
+- RGB pixels skip CRAM: 15-bit (5:5:5, each padded with 3 zero bits) or 24-bit (scroll 16M colours: B b23-16, G
+  b15-8, R b7-0). Back screen is 15-bit like a 32K-colour scroll.
+- Special function codes (palette scroll screens only): SFSEL 0x180024 (W): b0 N0SFCS, b1 N1, b2 N2, b3 N3, b4 R0 (0
+  = code A, 1 = code B). SFCODE 0x180026: A b7-0, B b15-8; bit n = dots whose low 4 bits of colour code are 2n or
+  2n+1. Used by special priority mode 2 and special colour calc mode 2.
+- Chapter 11 priority: per dot the three highest non-transparent screens are the top, second and third images; back
+  screen where all are transparent. Equal priority order: sprite > RBG0 > NBG0 (or RBG1) > NBG1 (or EXBG) > NBG2 >
+  NBG3. PRINA 0x1800F8 (N0 b2-0, N1 b10-8), PRINB 0x1800FA (N2, N3), PRIR 0x1800FC (R0 b2-0). 0 = transparent.
+- Special priority (changes only the LSB): SFPRMD 0x1800EA (W): 2 bits per screen N0 b1-0, N1 b3-2, N2 b5-4, N3 b7-6,
+  R0 b9-8: 0 = register LSB; 1 = special priority bit of the pattern name (bitmap: of the bitmap palette number
+  register); 2 = per dot - in characters whose special priority bit is 1, dots matching the special function code get
+  LSB 1, others 0 (palette only); 3 = not allowed. EXBG: mode 0 only. Result 0 = transparent.
+- Line colour insertion (11.3): LNCLEN 0x1800E8 (W): b0 N0, b1 N1, b2 N2, b3 N3, b4 R0, b5 SP: when that screen is
+  the top image, the line colour screen is inserted as the second image (old second -> third...) for colour
+  calculation. Sprites only as a whole (per-character via ratio). Not with gradation.
+- Chapter 12 colour calculation: top with second image by ratio (5 bits, top:second 31:1 .. 0:32; ratio = n/32) or
+  plain add (CCMD = 1; ratios ignored; sums clamp at 0xFF; a fade-in by ramping top colour from 0 can get brighter than
+  the original). CCRTMD: 0 = ratio of the top image's screen; 1 = ratio of the second image's screen (sprite, scroll,
+  line colour or back screen ratios). Whether to calculate is always decided by the top image's enable bit.
+  Hi-res / exclusive monitor modes: CRAM mode 0 any format OK; modes 1/2: only if the second image is RGB.
+- Extended colour calculation (EXCCEN, normal TV mode only): second image becomes a fixed mix of second and third
+  (and third+fourth when line colour is inserted), giving 3- or 4-screen blends. Table 12.2 ratios (2nd:3rd:4th, in
+  quarters): no extended effect = 4:0:0; second-image enable 1 = 2:2:0; with line colour inserted and both enables 1:
+  CRAM mode 2 row 2:1:1, CRAM mode 0 row printed 2:1:0 (sums to 3/4 - probably a misprint for 2:1:1; check on
+  hardware). CRAM mode 1: blending only where the images are RGB format (palette second image -> 4:0:0). Insertion
+  makes the second image palette format.
+- Gradation (shading; normal TV mode, CRAM mode 0 only): the chosen screen is horizontally blurred 1:1:2 (2 dots left
+  : 1 dot left : this dot), the result forced as the second image where that screen is top or second; no transparent
+  dots in it (wrong at edges); excludes line colour insertion and extended calc.
+- CCCTL 0x1800EC (W): b15 BOKEN, b14-12 BOKN (0 sprite, 1 RBG0, 2 NBG0/RBG1, 4 NBG1/EXBG, 5 NBG2, 6 NBG3; 3,7
+  invalid), b10 EXCCEN (ignored if BOKEN), b9 CCRTMD, b8 CCMD, b6 SPCCEN, b5 LCCCEN, b4 R0CCEN, b3-0 N3-N0CCEN.
+  Extended: second/third controlled by the second image's enable, third/fourth by the third's.
+- CCRNA 0x180108 (N0 b4-0, N1 b12-8), CCRNB 0x18010A (N2, N3), CCRR 0x18010C (R0), CCRLB 0x18010E (LNCL b4-0, BACK
+  b12-8).
+- Special colour calc (SFCCMD 0x1800EE, 2 bits/screen like SFPRMD): 0 per screen (enable bit); 1 per character (pattern
+  name / bitmap register special colour calc bit); 2 per dot (+ special function code match; palette only); 3 colour
+  data MSB = 1 (palette; RGB always). Effective only when that screen is the top image; EXBG: not 1 or 2.
+- Chapter 13 colour offset: two 9-bit signed offsets per channel (A, B), chosen per screen, added after colour calc
+  (to the top image's screen), clamped 0..0xFF. Fades without touching CRAM.
+- CLOFEN 0x180110 (W): b0-3 N0-N3, b4 R0, b5 BACK, b6 sprite - colour offset enable. CLOFSL
+  0x180112: same bits, 0 = offset A, 1 = offset B. After colour calc the top image's screen's bits decide. COAR/COAG/COAB
+  0x180114/16/18 and COBR/COBG/COBB 0x18011A/1C/1E: 9-bit two's complement (b8-0) per channel.
+- Chapter 14 shadow (processed after colour calc and colour offset): a shadow sprite at highest priority is made
+  transparent and halves the brightness of whatever is the top image there. Normal shadow: dot colour data with all
+  bits 1 except the LSB 0 (within that sprite type's DC width: e.g. 0x7FE for 11-bit types, 0x3FE 10-bit, 0x1FE 9-bit,
+  0xFE types C-F, 0x7E type 8, 0x3E types 9-B); draw the shadow sprite after what it shades (VDP1 colour control word
+  sets the code). MSB shadow (types 2-7 only): VDP1 "MSB On" sets just the MSB over already-drawn data: MSB 1 + other
+  bits nonzero = sprite shadow (shades the sprite itself; if the DC bits meet the normal-shadow pattern it's a normal
+  shadow instead); MSB 1 + all 0 = transparent shadow (shades the screen beneath). Not with the sprite window.
+- SDCTL 0x1800E2 (W): b0-3 N0-N3SDEN, b4 R0SDEN, b5 BKSDEN (screens that take normal/transparent shadows), b8 TPSDSL
+  (1 = transparent-shadow sprites active). Sprite shadows always shade their own sprite.
+- Chapter 15 set-up order: TV mode; which screens; per screen cell/bitmap options (colours, character size, PN size,
+  plane size, zoom, line scroll, VCS, mosaic / bitmap size, rotation); CRAM mode; windows (line window table); VRAM
+  budget (patterns, PN tables, bitmaps, line scroll, VCS, rotation params, coefficients, line colour, back, line
+  window tables); bank split and access pattern; characters and PN tables; other tables; sprite priority and colour
+  calc; special functions; re-do per scene. Table 15.1 lists which register holds each VRAM table's address.
+- CRAM entries' MSB = per-dot colour-calc enable in special colour calc mode 3 (palette).
+- Bit configuration map (15.3) - summary of every register. TVMD 0x180000: b15 DISP, b8 BDCLMD (border: 0 black, 1 back
+  screen), b7-6 LSMD (00 non-interlace, 10 single-density, 11 double-density), b5-4 VRESO (224/240/256 PAL), b2-0
+  HRESO (320, 352, 640, 704 normal/hi-res; 4-7 exclusive: 320 / 352 Hi-Vision / 640 31 kHz / 704 Hi-Vision). EXTEN
+  0x180002: b9 EXLTEN (latch HV on external signal vs on read), b8 EXSYEN, b1 DASEL, b0 EXBGEN. TVSTAT 0x180004: b9
+  EXLTFG, b8 EXSYFG (cleared by read), b3 VBLANK, b2 HBLANK, b1 ODD, b0 PAL. HCNT 0x180008 b9-0, VCNT 0x18000A b9-0.
+  VRSIZE 0x180006 b15 VRAMSZ (0 4 Mbit, 1 8 Mbit). 0x18000C: b8 VRAMCE (VRAM change), b0 VRAMSL. Cycle pattern codes:
+  0-3 NBG0-3 PN read, 4-7 NBG0-3 character read, C/D NBG0/1 vertical cell scroll read, E CPU, F no access.
+- Map errata: the bit map's CRAM list says mode 2 = "RGB, each 5 bits" - mode 2 is 8 bits each (24-bit), 1024
+  colours (chapter 3). The NBG1 LSCY entry says "zoom vertically" - it is vertical line scroll. ZMCTL in the map:
+  01 = to 1/2, 10 and 11 = to 1/4 (agrees with HF b0, QT b1).
+- BGON 0x180020: b0-4 N0ON-N3ON, R0ON; b8-12 N0TPON-R0TPON (1 = transparent code shown as colour). Not-displayed screens
+  don't access VRAM. MZCTL 0x180022: b0-4 N0-R0 MZE, b11-8 MZSZH, b15-12 MZSZV. CHCTLA 0x180028: NBG0 b6-4 CHCN
+  (16/256/2048/32K/16M), b3-2 BMSZ, b1 BMEN, b0 CHSZ; NBG1 b13-12 CHCN (16/256/2048/32K), b11-10 BMSZ, b9 BMEN, b8 CHSZ.
+  CHCTLB 0x18002A: NBG2 b1 CHCN (16/256), b0 CHSZ; NBG3 b5, b4; RBG0 b14-12 CHCN, b10 BMSZ, b9 BMEN, b8 CHSZ.
+  PNCN0-3/PNCR 0x180030-38: b15 PNB (1 = 1 word), b14 CNSM (1 = 12-bit char no., no flip), b9 SPR, b8 SCC, b7-5 SPLT,
+  b4-0 SCN. PLSZ 0x18003A: N0 b1-0, N1 b3-2, N2 b5-4, N3 b7-6, RA b9-8 + RAOVR b11-10, RB b13-12 + RBOVR b15-14. MPOFN
+  0x18003C (N0 b2-0, N1 b6-4, N2 b10-8, N3 b14-12), MPOFR 0x18003E (RA b2-0, RB b6-4). Maps: NBG0 0x180040-42, NBG1
+  44-46, NBG2 48-4A, NBG3 4C-4E (plane A b5-0, B b13-8 per word); RA planes A-P 0x180050-5E, RB 0x180060-6E. BMPNA
+  0x18002C: N0BMPR b5, N0BMCC b4, N0BMP b2-0; N1 b13, b12, b10-8. Over process: 00 repeat, 01 repeat the over pattern
+  name (RAOPN 0x1800B8 / RBOPN 0x1800BA), 10 transparent outside, 11 area fixed 512x512, transparent outside.
+- Rest of the bit configuration map: RBG0 bitmap size R0BMSZ 0x18002A b10 (0 = 512x256, 1 =
+  512x512 - RBG0 bitmaps are only 512 wide); BMPNB 0x18002E R0BMPR b5, R0BMCC b4, R0BMP b2-0. RBG1 uses NBG0's
+  registers (N0TPON, N0CHCN, N0MZE, PNCN0, ...) with R1ON = BGON b5 and rotation parameter B's plane size, over
+  process, map offset and maps. RBG1 character colours listed as up to 16M (N0CHCN).
+- Chapter 16 quick reference: register map (by address), register bit list (by name), bit functions, VRAM table list.
+  Read/write status from the register map: TVMD, EXTEN, VRSIZE, RAMCTL "read allowed"; TVSTAT, HCNT, VCNT read only;
+  the rest write-only.
+- VRSIZE 0x180006: b15 VRAMSZ, b3-0 VER3-0 (VDP2 version number).
+- MAP DISAGREEMENTS inside the VDP2 manual:
+  * 0x18000C: the register map calls it RESERVE (all bits ~); the 15.3 bit configuration map puts VRAMCE (b8) and
+    VRAMSL (b0) there. Treat VRAMCE/VRAMSL as dead (left over from a dropped VRAM swap feature) - check other sources.
+  * RAMCTL in the register map shows b15 as ~; chapter 6 defines CRKTE there.
+  * Colour offset B registers in the 15.3 map are mislabelled COARD/COAGR/COABL (they are COBRD/COBGR/COBBL).
+  * SPCAOS in the 15.3 map "bit 4~0"; it is b6-4 (chapter 10, register map).
+- Register map names the upper bits held in supplement registers: PNCN SPLT6-4 (b7-5) and BMPNA/B BMP6-4 (b2-0) =
+  palette number bits 6-4; MPOFN/MPOFR MP8-6 (map offset = upper 3 bits of the 9-bit map number). Scroll fraction
+  bits are named D1 (b15) ... D8 (b8), i.e. 8 fraction bits. Zoom increments: int 3 bits, fraction 8 bits.
+- 16.2 bit list and 16.3 bit functions mostly repeat the chapters. New or different:
+  * LSMD 01 = not allowed; VRESO 11 = not allowed (256 lines PAL only). ODD reads 1 always in non-interlace.
+  * EXTEN DASEL only meaningful with EXBGEN = 1 (0 = image in the set display area only, 1 = standard area).
+  * EXLTFG / EXSYFG clear when TVSTAT is read. HV counter is latched on EXTEN read (EXLTEN 0) or external signal.
+  * HCNT: normal HCT9-1 = H8-H0 (HCT0 invalid); hi-res HCT9-0 = H9-H0; exclusive normal HCT8-0 = H8-H0; exclusive
+    hi-res HCT8-0 = H9-H1. VCNT: normal/hi-res non-interlace and single-density VCT9-1 = V8-V0 (VCT0 invalid);
+    double-density VCT9-1 = V8-V0 and VCT0 = field (0 odd, 1 even); exclusive monitor VCT9-0 = V9-V0.
+  * VER3-0 "the first is 0".
+  * CRMD 11 = not allowed. RAMCTL 16.3 shows CRKTE at b15 (the 16.1 map is the one that omits it).
+  * Cycle pattern codes 8-B = not allowed.
+  * Colour counts by TV mode: NBG0/RBG0 16M colours only in normal mode; RBG0 can't display at all in exclusive monitor
+    mode; RBG1 can't be shown in exclusive monitor mode; NBG1 as EXBG with CHCN = 11 means 16M colours.
+  * Mosaic size 1-16 dots each way; vertical doubles in interlace (2-32).
+  * BMSZ table in 16.3 is garbled (512x512 repeated) - chapter 4's 512x256 / 512x512 / 1024x256 / 1024x512 stands.
+  * Typos in 16.x: HRESO 110/111 labelled "Exclusive Normal" (they are exclusive hi-res); LNCLEN listed at 0x1800F8
+    (it is 0x1800E8); RDBS 01 "End table" (= coefficient table); N0TPON "(or RBG0)" (= or RBG1); NBG2/3 scroll names
+    swapped (N2SCX/N3SCY).
+- 16.3 continued - agrees with chapters 4-8 (plane size 10 = invalid, 11 = 2x2; the 15.3
+  bit configuration map's "10 : 2 H pages x 2 V pages" is the misprint). Over process 01 only for cell-format rotation
+  screens. ZMCTL 16.3 states the colour limits: 1/2 = 16 or 256 colours, 1/4 = 16 colours. Line scroll intervals:
+  non-interlace and double-density 1/2/4/8 lines, single-density 2/4/8/16. N1LZMX printed as "N1LSCX" in 16.3 (typo).
+  RPTAU printed "RPYAU" (typo).
+- 16.4 table list: character cells 32/64/128/256 bytes (4/8/16/32 bpp), 0x20 boundary;
+  dots left to right, rows top to bottom; 32 bpp = upper word then lower word. Pattern name page: 1-word 1x1 = 8 KB
+  (0x2000 boundary), 1-word 2x2 = 2 KB (0x800), 2-word 1x1 = 16 KB (0x4000), 2-word 2x2 = 4 KB (0x1000); 64x64 entries
+  (32x32 for 2x2 characters), row-major. Bitmap sizes per screen: 512x256: 64/128/256/512 KB at 4/8/16/32 bpp;
+  512x512 and 1024x256: 128/256/512/1024 KB; 1024x512: 256/512/1024 KB (no 32 bpp - 2 MB won't fit). Line scroll
+  entries: scroll int 11 bits + frac 8 bits; H increment int 3 bits + frac 8 bits, each in two words; only the enabled
+  items appear, per interval (e.g. every 2 lines with LSCY+LZMX: V scroll, H increment per pair of lines). Vertical
+  cell scroll entries: int 11 + frac 8; NBG0/NBG1 interleave per cell. The remaining tables repeat chapters 6-8.
