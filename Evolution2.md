@@ -1,14 +1,29 @@
-# Evolution 2 - closing the gaps Evolution1 left (9 Dec 2026)
+# Evolution 2 - the bridge between the documents and the console (from 9 Dec 2026)
 
-Evolution1 ended with a list of what its reading did not do. This file is the reading that does it, written as it
-goes, so a later session (or this one after its memory is summarised) works from it, not from recall:
+**This file stays open until the Metal Slug X translation is finished** (owner, 9 Dec 2026). It does two things:
 
-1. the PDFs' figure and table pages, looked at as images (Evolution1 read them as extracted text; only the SCSP
-   manual's figure pages and VDP2 Table 12.2 were viewed);
-2. the SBL library and sample source, read line by line (Evolution1 Part 9 checked it by machine);
-3. the GIF figures of the HTML sets;
-4. the Macintosh (HFS) half of the Developer Tool Kit CD;
-5. the bit layout of an SCSP DSP step.
+- It closes the gaps Evolution1 listed, reading as it goes, so a later session (or this one after its memory is
+  summarised) works from the file, not from recall:
+  1. the PDFs' figure and table pages, looked at as images (Evolution1 read them as extracted text; only the SCSP
+     manual's figure pages and VDP2 Table 12.2 were viewed);
+  2. the SBL library and sample source, read line by line (Evolution1 Part 9 checked it by machine);
+  3. the GIF figures of the HTML sets;
+  4. the Macintosh (HFS) half of the Developer Tool Kit CD;
+  5. the bit layout of an SCSP DSP step.
+- It **bridges the documents to what the port meets**: each time the work (Saturn_MetalSlugX) hits something the
+  manuals get wrong, leave out or only hint at, it goes in "Where the documents are wrong or silent" below - the
+  page, what it says or doesn't, what Ymir and the console showed, and the port note it came from. How much of the
+  reading matters will only be known at the end; the section is what makes it usable before then.
+
+## Where the documents are wrong or silent (found by the work)
+
+| what | the documents | what happened | source |
+|---|---|---|---|
+| The AIP must start the program | ST-040 gives the IP layout and the 1st Read Address, but does not say the boot ROM only loads the 1st Read File and returns to the AIP | an AIP of one `rts` left the disc on the licence screen, in Ymir and on the owner's console (Fenrir via Pseudo Saturn Kai); the Tool Kit's sample IPs (SMPSYS) end with a call to 0x06004000 | MSX docs/03; `tools/disc/make_ip.py` |
+| VBLANK cannot be waited on with the display off | VDP2 manual p.16: DISP must go 0 -> 1 inside the V-blank; p.22 TVSTAT VBLANK does not say it is meaningless while DISP = 0 | with DISP = 0 Ymir reads VBLANK = 1 throughout, so a wait for V-BLANK-IN hangs; SBL turns the display on from its V-BLANK-IN interrupt, which still comes | MSX docs/03; SBL `SCL_VBLV.C` |
+| N0TPON = 1 shows pen 0 | VDP2 manual p.48: TPON 1 "invalidates the transparency code" - easy to read as "transparency on" | a text layer with BGON 0x0101 covered the whole picture (Ymir) | MSX docs/03 |
+| Pre-clipping on small sprites | VDP1 manual p.83 (a figure page Evolution1 had as text only): Pclp = 0 costs up to 5 clocks a line; Pclp = 1 is faster when parts are inside the area | not yet measured: V3's CELLS NO PCLP row on the console will say how much | MSX docs/03, V3 |
+| The SCU DMA status registers | SCU manual pp.9, 47-48 describe DSTA in full; ST-210 No. 13 deletes 0x25FE0070-7C | DMA end taken from the level-0 DMA-end interrupt, as SBL's DMA library does | Evolution1 table; MSX V3 |
 
 **Method for 1.** A page is "a figure page" if PyMuPDF finds 40 or more drawn path items on it or an image over
 20,000 pt² (the "SEGA Confidential" watermark is a 287x450 image on alternate pages and does not count). That gives
