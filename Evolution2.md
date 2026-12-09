@@ -96,3 +96,34 @@ extracted text (and so Evolution1) lost or got wrong. "Nothing new" is said when
 - p.48-49 BGON, p.60 CHCTLA, p.76-79 PNCN, p.127-130 zoom and ZMCTL, p.175-176 BKTA (word address), p.188 SPCTL,
   p.201-202 sprite types (type 0 = PR 15-14, CC 13-11, DC 10-0, confirming Evolution1's from-memory note), p.209
   PRIS: as Evolution1 has them.
+
+### Every raster image in the 14 PDFs (53 pages)
+
+Most figures in these PDFs are vector drawings with their text extractable (Evolution1 read that text). The pages
+whose content is a raster image - what text extraction cannot see at all - were found by PyMuPDF (any image over
+15,000 pt² that is not the watermark or the Sonic logo): DTS Training 25, Overview 9, VDP1 7, SCSP 7, Disc Format 2,
+SCU 2, SMPC 1; none in the other seven. All 53 were viewed.
+
+- **DTS Training** (slides 2, 30, 40, 104, 132, 144, 146, 160-212, 236, 256, 258): title slide (Emiko Takahashi and
+  Rudy Rugebregt for SOA DTS); rotation-mode and rotation-scroll illustrations; VDP1 textured-parts illustration;
+  screenshots of the Macintosh tools - Sound Tool map editor (map entries: start, size, type Tone Bank / Sequence
+  Bank / DSP Program / DSP Work, an "Auto Loader" box), waveform editor, effect options (resample, size/pitch shift,
+  scale, LPF/HPF/BPF filter), EG screen (SOR/S1R/S2R/S1L/S3R/KRS, EGHOLD, LPSLNK, EGDIS), DSP ring buffer 8/16/32/64
+  kword and coefficient tables, SMF convert, song collect, the 68000/Z80 assembler project and linker options
+  (Motorola S / Intel HEX / binary), sound simulator, and the debugger's bus trace, software break, hex editor and
+  register windows. The rest are "intentionally left blank" fillers. **Nothing that changes the hardware facts.**
+- **Overview** (pp.3, 7, 19-21, 34, 36, 40, 46): the console drawing, the block diagram Fig 2.1 (CPU block: 2 SH-2,
+  SCU, SMPC, RAM 2 MB, ROM 512 KB; video: VDP1 + RAM 1 MB, VDP2 + RAM 512 KB; sound: SCSP + 68EC000 + RAM 512 KB;
+  subsystem: SH-1, ROM 64 KB, RAM 512 KB, optional MPEG with 2 x 512 KB), sprite/scaled/distorted/polygon
+  illustrations, windows, priority, line colour screen, shadow, reverb, MPEG window. As Evolution1.
+- **SCU** pp.160-161: the full SCU register bit map (rotated). Every bit name matches Evolution1's register notes.
+- **Disc Format** pp.14, 20: Fig 3.1 (system area LSN 0 = FAD 150; volume descriptors from LSN 16; then root directory,
+  path table, files; the system area, volume descriptors, root and path table must be on the mode 1 track) and Table
+  3.6 (ISO 9660 directory record). As Evolution1.
+- **SMPC** p.4: the standard pad drawing. VDP1 and SCSP raster pages: seen with their manuals above / in Evolution1.
+
+**So for the 14 PDFs, item 1 of Evolution1's list is closed**: every figure page of VDP1 (116) and its supplement (3),
+ST-210 (10), ST-202 (2), SCU 2-89 and 160-161, the VDP2 pages the test disc uses, SMPC 2-20, and every raster page,
+viewed. What remains of item 1 is the vector-figure pages of SCU chapter 4 (DSP, pp.90-189), SMPC 21-118, SCSP
+(Evolution1 viewed those), VDP2 outside the pages above, Disc Format and Overview - their text was read by Evolution1,
+the drawings themselves not yet looked at. They are next.
