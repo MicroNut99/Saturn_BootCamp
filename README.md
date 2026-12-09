@@ -4,7 +4,7 @@ The **Sega Saturn** counterpart of [CD32X BootCamp](https://github.com/MicroNut9
 to learn how a Saturn disc boots, how its two SH-2s, SCU, VDP1, VDP2 and sound system work together, and
 eventually to build and boot **your own game from a CD-R**.
 
-It grows out of **[R-Type Leo Saturn](https://github.com/MicroNut99/Saturn)**, where the rules, the emulator
+It grows out of **[R-Type Leo Saturn](https://github.com/MicroNut99/SegaSaturn-RType-Leo)**, where the rules, the emulator
 set-up and the console's measured costs below were worked out, as CD32X BootCamp grew out of OpenLara CD32X.
 
 > **Where it stands:** so far this repository holds Sega's own Saturn manuals (listed under
@@ -87,10 +87,10 @@ The April 1994 *Introduction to Saturn Game Development* gives 1.5 MB of work RA
 
 Out of the box, Ymir charges about 2 cycles for a cache miss anywhere and nothing for an instruction fetch, so code
 runs far faster in it than on a Saturn. R-Type Leo Saturn measured the console and made Ymir charge the same
-([docs/09](https://github.com/MicroNut99/Saturn/blob/main/docs/09_WHERE_THINGS_LIVE.md),
-[docs/10](https://github.com/MicroNut99/Saturn/blob/main/docs/10_A_CONSOLE_MODEL.md)):
+([docs/09](https://github.com/MicroNut99/SegaSaturn-RType-Leo/blob/main/docs/09_WHERE_THINGS_LIVE.md),
+[docs/10](https://github.com/MicroNut99/SegaSaturn-RType-Leo/blob/main/docs/10_A_CONSOLE_MODEL.md)):
 
-- **[`tools/ymir/ymir_fetch.patch`](https://github.com/MicroNut99/Saturn/blob/main/tools/ymir/ymir_fetch.patch)**
+- **[`tools/ymir/ymir_fetch.patch`](https://github.com/MicroNut99/SegaSaturn-RType-Leo/blob/main/tools/ymir/ymir_fetch.patch)**
   (on Ymir `166a7fd`): an instruction fetch that misses the cache, or reads through it, costs the region's access
   time, as a data read does.
 - **`YMIR_T`**, each region's read and write time, from the console's own memory test:
@@ -105,10 +105,25 @@ runs far faster in it than on a Saturn. R-Type Leo Saturn measured the console a
 
 On the console's timing discs the model came within 5-14 % of the console.
 
+## Rules learned on the console
+
+**[docs/01](docs/01_RULES_LEARNED_ON_THE_CONSOLE.md)**: what R-Type Leo Saturn found on real consoles (Fenrir 20-pin and
+21-pin, the Action Replay 4 MB cart with Pseudo Saturn Kai, SAROO). The short form:
+
+- **No code in the RAM cart**: on the console its contents changed bit by bit while code ran from it. Keep it as a
+  store with sums and a way to read a piece again from the disc. Never read it while the CD is read.
+- **A cache miss costs ~10 cycles in WORK RAM-H, ~60 in RAM-L, ~107 in the cart**, and a 320-pixel frame is ~447,000
+  cycles.
+- **Colour RAM only inside the blank** (dots on the console, none in Ymir). **Two VDP1 lists**, never the one being
+  drawn. **VDP2's CPU slots in both banks' cycle registers.**
+- **SMPC INTBACK from V-BLANK-OUT.** The A-bus registers written after an A-bus read.
+- **One writer per shared word**; the other CPU reads past the cache.
+- **SAROO: do not write ASR0 = 0x23301FF0.** Detect it by 0x06000358 = 0x02xxxxxx, then 0x25807000 = 0x5253.
+- **Fenrir DirectBoot** may never hand over to a disc on some units; launch through the BIOS (Z or C) there.
+
 ## Rules from the manuals
 
-These come straight from Sega's documents in this repository. The ones learned on the console will be
-added here, as in CD32X BootCamp's `docs/06_HARDWARE_RULES.md`, once the kit runs on one.
+These come straight from Sega's documents in this repository.
 
 - **The two SH-2s share every external device.** When both reach for the bus at once, one waits
   (*Dual CPU User's Guide*, ST-202, §1).
@@ -130,7 +145,7 @@ added here, as in CD32X BootCamp's `docs/06_HARDWARE_RULES.md`, once the kit run
 | `stack/` | *planned:* the IP (System ID, security and area codes) and the start-up code for both SH-2s | No |
 | `hello/` | *planned:* the example game | Copy it and make it yours |
 | `tools/` | *planned:* building the IP and the disc image | No |
-| `docs/` | *planned:* how it boots, memory maps, the rules learned on the console | Read it |
+| `docs/` | the rules learned on the console ([01](docs/01_RULES_LEARNED_ON_THE_CONSOLE.md)); *planned:* how it boots, memory maps | Read it |
 | `build.sh` | *planned:* builds the game and the disc | `GAME=yourfolder` |
 
 ## Documents
@@ -180,8 +195,8 @@ later one wins, and the disagreement belongs in a note here.
 |---|---|
 | Manuals | 14 Sega documents, in the top folder |
 | Boot stack, example game, build | Not started |
-| Emulators | Ymir with the console model for testing, MAME 0.264 as the reference for the picture. The patch, the run tools and the measurements are in [R-Type Leo Saturn](https://github.com/MicroNut99/Saturn) (`tools/ymir/`, docs/09-10) |
-| Console tests | None yet |
+| Emulators | Ymir with the console model for testing, MAME 0.264 as the reference for the picture. The patch, the run tools and the measurements are in [R-Type Leo Saturn](https://github.com/MicroNut99/SegaSaturn-RType-Leo) (`tools/ymir/`, docs/09-10) |
+| Console tests | None of this kit's own yet; R-Type Leo Saturn's (V12-V39, Fenrir 20/21-pin, SAROO) are in [docs/01](docs/01_RULES_LEARNED_ON_THE_CONSOLE.md) |
 
 ## Credits
 
