@@ -35,6 +35,14 @@ that, for these reasons:
 5. **The libraries and tools are the working examples.** The HTML set (Programmer's Guide, SGL tutorial and
    reference) and the Developer Tool Kit CD (SBL, SGL, samples, FAQ) show how Sega's own code drives the hardware -
    e.g. SBL's `manper.txt` is where R-Type Leo found that INTBACK belongs in V-BLANK-OUT.
+6. **Some facts are in only one place.** Four examples:
+   * the CD block's registers and command protocol exist only inside the closed CD library (Part 9);
+   * the SCSP's CD-DA mixer settings and VDP2's techniques section exist only in the 1997 Japanese edition (Part 8);
+   * SGL's memory layout is only in MEMORY.TXT (Part 7);
+   * the SCSP timer arithmetic Sega actually used is only in its sound driver's source (Part 9).
+
+   A reading that skips a source misses those facts, and the table of disagreements below shows that the documents
+   that do overlap often disagree.
 6. **Measured costs decide the design.** A cache miss costs ~10 cycles in RAM-H, ~60 in RAM-L, ~107 in the cart;
    a frame is ~447,000 cycles. Where code and data live is the first design decision, not an optimisation.
 
