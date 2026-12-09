@@ -51,15 +51,17 @@ the text lost a figure or table, the page was rendered and read as an image (all
 12.2 of the VDP2 manual). Other figure-only pages of the earlier manuals were not all re-checked as images - a later
 reading should do it.
 
-`hyousi_tutorial.zip` is being read now (its section below says how and how far). Done so far: the hardware
-manual folders (checked against the PDFs), the boot ROM and disc format pages, and the whole Programmer's Guide
-(System Library, CD library, graphics, sound/DMA/cache/interrupt/memory/timer/debug/compression/PCM libraries, the
-sound driver manual, the sample game, sample data, CD simulator, virtual CD and CD-R tools, branch playback).
+`hyousi_tutorial.zip` has been read in full (its section below says how): the hardware manual folders (checked
+against the PDFs), the boot ROM and disc format pages, the whole Programmer's Guide (System Library, CD library,
+graphics, sound/DMA/cache/interrupt/memory/timer/debug/compression/PCM libraries, the sound driver manual, the sample
+game, sample data, CD simulator, virtual CD and CD-R tools, branch playback), the Software Creation Standard and its
+three separate volumes, the Sound Tool Guide, the Authoring Tool Guide, the SGL Reference and the SGL Tutorial.
+The HTML set's figures and tables are GIFs; where a page's facts live only in an image (SGL memory maps, the
+ATTRIBUTE value tables, the SCSP formula) this reading did not see them - a later reading should.
 
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-the rest of `hyousi_tutorial.zip` (2,696 HTML pages: Sega's
-hardware manuals, Programmer's Guide, sound tools, SGL tutorial and reference), the Developer Tool Kit CD (SBL/SGL,
-samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes docs/01 cites.
+the Developer Tool Kit CD (SBL/SGL, samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes
+docs/01 cites.
 
 ## Where the documents disagree (so far)
 
@@ -82,18 +84,23 @@ samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes doc
 | VDP2 CRAM mode 2 | "RGB each 5 bits" (15.3 bit map) | RGB each 8 bits, 1024 colours (ch 3, 16.3) | 8 bits |
 | VDP2 extended colour calc, line colour on, both enables 1 | 2:1:0 for CRAM mode 0 (Table 12.2, as printed) | 2:1:1 for CRAM modes 1/2; 2:1:0 sums to 3/4 | open - check on the console |
 | SCSP timer period | (255 - TIMx) x count period (text) | 0x00 -> 256 periods, 0xFE -> 1 (Table 4.37) | open - one count apart; measure |
-| SCSP DSP microcode | field names only (SCSP manual Fig 5.1) | - | the bit layout is not in the PDFs; look in the Tool Kit CD / sound docs |
+| SCSP DSP microcode | field names only (SCSP manual Fig 5.1) | programming model only: 128 steps x 64 bits, COEF 64 x 13-bit, ADRS 32 x 16-bit (dAsms, Sound Tool Guide) | the 64-bit bit layout is in neither; look in the Tool Kit CD |
 | SMPC SR during INTBACK | b7 0, b6 1, b5 PDE, b4 RESB (SMPC manual ch 2) | b7 1, b6 PDL, b5 NPE, b4 RESB, b3-0 port modes (ch 3) | ch 3 (peripheral-control detail) - check |
 | SMPC quiet time after V-BLANK-IN | "300 ms" (one sentence, 2.2) | 300 us (everywhere else) | 300 us |
 | INTBACK issue point | VBI + 300 us .. V-BLANK-OUT (SMPC manual) | from the V-BLANK-OUT interrupt (docs/01, SBL manper.txt) | docs/01 - proven on the console |
 | STACK-S default | 0x06000D00-0x06000FFF (ST-040, May 1995) | 0x06000E00-0x06000FFF (HTML Disc format standard, 1996 set) | open; set STACK-S explicitly |
 | STACK-M/S ranges, 1st Read Address range | not given / RAM-H only (ST-040) | STACK-M 0x0600B000-0x06100000, STACK-S 0x0600A200-0x06100000; 1st Read may also be RAM-L 0x00200000-0x00300000 (HTML) | HTML adds; ST-040 doesn't forbid |
-| Area codes | eight types; order of symbols and codes need not match (ST-040) | four types (J, T, U, E); keep the same order (HTML) | open - keep the same order to be safe |
+| Area codes | eight types; order of symbols and codes need not match (ST-040) | four types (J, T, U, E); keep the same order (HTML c03); "as of 4 Apr 1995" B, K, A, L abolished (Software Creation Standard 2.00) | J/T/U/E only, in the same order |
 | GFS file attribute bits | FORM1 0x80 (Programmer's Guide c05, App. C) | DIR is also 0x80 in the same list | a typo; FORM1 is presumably 0x08 - read it from SBL's `sega_gfs.h` |
 | SBL frame-change "no erase" bit | b14 (SPR_2FrameChgIntr) | b15 (SCL_SetFrameInterval) | open - check SBL source |
 | Sound driver ranges | song 0-255, priority 0-7 (SND library, c07) | song 0-127, priority 0-31 "undecided" (driver manual, c08) | the driver manual (it is what parses the command) |
 | YAMAHA 3D sound height | 0 above, 32 front, 64 below, 96 behind (c08 4.2.1) | 0 below, 32 eye level, 64 above (c08 6.9.2) | open - only matters with that DSP program |
 | VCD sector rate / channel numbers | 75 or 150; channels 0-255 (VCD manual) | 1-65535; channels 0-250 (VCD supplement) | the supplement (later) |
+| Sequences per bank | up to 512 (Sound Tool Guide, production precautions) | song 0-127 (driver manual c08; slSoundRequest table) | 0-127 - the command byte the driver parses |
+| Rotation parameter area | ROTSCROLL table 0x60 bytes (SGL Reference, slRparaInitSet) | 0x100 (SGL Tutorial 8-6) | reserve 0x100: A and B tables together are 0xC0 |
+| SGL sound pan | -127..127 (SGL Reference) | -128..+127 (SGL Tutorial 14-2) | -127..127; the low 3 bits are dropped anyway |
+| SGL text plane | NBG0, 64x64 cells (Reference slLocate; Tutorial 8-5, 8-10) | "rotary scroll screen" (Tutorial 8-12, once) | NBG0 |
+| CRAM mode 2 colours | 1024 of 16.7M (Tutorial 8-5 table text, VDP2 manual) | "2048 of 16.77 million" (Tutorial 8-5, one sentence) | 1024 |
 
 ## Notes, by source
 
@@ -1573,3 +1580,59 @@ Guide (e), SGL Tutorial (tutorial), SGL Reference (refe), Software Creation Stan
   for XA discs with a MODE1 track (lead-in PSEC = 00h at POINT A0h); system area 16 sectors (IP.BIN); PVD at
   00:02:16 (LBA 16) at the earliest; 2 s pause before audio tracks; CD-DA data little-endian in the source files.
   Sample game warns it reads the pad in direct mode, which the standards forbid - games use SMPC commands.
+
+**Part 3 - the Software Creation Standard, Sound Tool Guide, Authoring Tool Guide, SGL Reference and SGL Tutorial,
+read in full.** What a Saturn game here needs from them:
+
+* **Software Creation Standard 2.00 (kijun) and its three volumes - what Sega's check expects of a disc.** The
+  order on power-on is licence SEGA logo (boot ROM data, unaltered) -> optional company logo -> title (title logo,
+  "PRESS START BUTTON", "(C) COMPANY, YEAR") -> ~30 s demo labelled DEMO PLAY. **A+B+C+Start** works on every screen:
+  in the game it goes to the game's title, in the title loop to the boot ROM's multiplayer screen; opening the CD
+  door in a single-disc game goes to the multiplayer screen. Pause on Start only. Nothing important outside the
+  **40x28-cell safe area** (2 cells in from left/right, 1 from top/bottom). The game must not start without a pad on
+  port 1, must keep working when a pad is pulled, must work with the **Multi Terminal 6** on either port, and must
+  **never rewrite the boot ROM's settings** (language, stereo/mono, clock). **Area codes since 4 Apr 1995: J, T, U, E
+  only** (B, K, A, L abolished). **A CD-ROM title must carry at least one audio track >= 4 s after the data track**
+  (at least 2 tracks; Sega supplies the "This CD is for Sega Saturn only" announcement for it). Backup: record names
+  11 chars [A-Z0-9_] (8-char game prefix + "_nn", assigned by Sega), comment <= 10 chars, size shown as (bytes + 32) /
+  64 blocks, records > 256 KB can't be copied by the boot ROM, and the game must stay playable with no space to save.
+  Multi-disc: each disc boots through the multiplayer screen with its own logo and title; state crosses only through
+  backup RAM.
+* **Sound Tool Guide (d).** Sound RAM is **1024 KB on the dev board but 512 KB on the console** - size maps for the
+  console (the SGL tutorial: last map data <= 0x7FFFF, or **<= 0x77FFF when SGL streams PCM**, because SGL keeps
+  0x78000- for its PCM buffers). The driver ticks every **2 ms** (480 ppq at 120 bpm plays as if quantised to 250).
+  SMF type 1 only; per track bank select (CC#32), program change, volume (CC#7), one loop CC#31 (value 0 at loop
+  start and end), notes from the third clock; <= 6143 events per track; no SysEx. **Send MIXER CHANGE after every MAP
+  CHANGE** or CD-DA and DSP effects stop. **The Saturn's 68EC000 can't use TAS** (and RESET doesn't reset devices).
+  The SCSP DSP model (dAsms): 128 steps of 64-bit microwords, COEF 64 x 13-bit (entry 0 = zero), ADRS 32 x 16-bit,
+  TEMP a 128-word ring that moves one place per sample, MEMS/MIXS/EFREG/EXTS, YREG/ADREG/FREG, four store modes;
+  the bit layout of the microword is still not given anywhere in this set.
+* **Authoring Tool Guide (e).** 2x CD = 300 KB/s; movies **<= 290 KB/s** to branch seamlessly. Cinepak for Saturn
+  (320x224 32K colours at 24-30 fps, 16M at 15-18; Mode 1 / Form 1 only; up to 4 movies) **owns the SH-2 DMA and FRT**,
+  needs its work and ring buffers in **RAM-H**, and keeps a header of (L x F + 4L - 1) x 16 + 80 bytes in RAM - so a
+  game playing Cinepak can't use the FRT or SH-2 DMA itself, the same as with the PCM library.
+* **SGL Reference and Tutorial (refe, tutorial) - Sega's own 3D library, and what it takes from the machine.**
+  * Memory SGL claims: **0x40000 bytes of RAM-H** for sprite/scroll control, **system variables at 0x060FFC00**
+    (event pointers, frame counters, matrix pointer, polygon/vertex counts, and a shadow of every VDP2 register at
+    +0x0C0..+0x1DE, flushed in the blank - again the "VDP2 only in V-BLANK" rule), the first and last areas of VDP1
+    VRAM (plus 264 bytes for Gouraud tables when lighting textures), and its ASCII font in VDP2 VRAM (cells
+    0x25E60000 x 0x2000, map 0x25E76000 x 0x1000, palette CRAM 0x25F00000 x 0x20, on NBG0). SGL programs start at
+    **0x06004000**. Defaults at init: 320x224, every scroll 256 colours, 1-word pattern names, CRAM mode 1, back
+    screen one colour at 0x25E3FFFE.
+  * Rules it states that hold for any code: VRAM and CRAM written during the display period make noise - write in
+    the blank, or with the display or that plane off. Normal- and rotation-scroll data in different VRAM banks;
+    pattern-name data only in A0+B0 or A1+B1; a coefficient table takes a whole bank. NBG0 in 2048/32K colours kills
+    NBG2, NBG1 in 2048/32K kills NBG3, NBG0 in 16.7M kills NBG1-3. With 1/4 reduction no 2x2 plane. Polygons are
+    always 4 vertices (triangle = repeat the last), one texture per polygon, texture width a multiple of 8.
+  * slInitSystem's frame count is 1-127 frames (1/60 s non-interlaced, 1/30 s interlaced). At most two 3D windows
+    per frame. 64 events of 128 bytes in 8 KB; returning a live event corrupts the list. Matrix stack 20 deep.
+    slDivFX(a, b) returns **b / a**. slSoundRequest takes raw driver commands (the table repeats c08's 01-8A).
+  * SGL CD: slCdOpen fails with more than 24 keys (the CD block's 24 selectors); buffers 4-byte aligned; NULL/0
+    buffer = prefetch only; pause or abort SGL's read before using GFS/STM (Cinepak, MPEG).
+  * Backup through BUP_* with **reset disabled** around init/format/write/delete.
+  * Tools and hand-over: PC DOS 8.3 names; CD-DA files little-endian; `vcdbuild` -> `.rti`/`.dsk`, `vcdmktoc` ->
+    `.toc`, `segacdw -s 2 -t name` (test) then without -t. Sound hand-over is the shipped driver + map (loaded at
+    68K 0xA000, <= 4 KB, <= 128 maps of <= 32 bytes) + banks, or driver + map + one dump of 68K 0xB000 onward.
+
+Five more disagreements from these are in the table above (sequences per bank, rotation parameter area, pan range,
+the text plane, CRAM mode 2 colours); the area-code row now has the 1995 standard's answer.
