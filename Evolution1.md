@@ -65,11 +65,13 @@ notes (STN-1..52), the whole FAQ (Ver. 1.03, all eleven sections), Software Crea
 volumes, the Tone Editor manual, the sound manuals (driver 2.20 guide, know-how, tool manuals), XBLD, ADDCDW, the MPEG library, the
 Cinepak manual, the Graphic Tools Guide, and every TXT manual, readme and release note on the CD (SBL's per-library
 manuals, the sample manuals, the SGL DOC folder including MEMORY.TXT, the tool notes). The SGL text reference and the
-XBLD/ADDCDW text manuals were compared by script with the online pages and every difference read.
+XBLD/ADDCDW text manuals were compared by script with the online pages and every difference read. The online hardware,
+Programmer's Guide and SGL pages were compared by script with the English set; every flagged page, the new VDP2
+section 15.4, the rewritten SCSP chapter 1 and the online-only CD Communication I/F MPEG part were read (Part 8).
 
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-the rest of the Tool Kit CD (a machine comparison of the online hardware, Programmer's Guide and SGL pages against the
-English set, and the SBL/SGL headers and library source), and the R-Type Leo Saturn notes docs/01 cites.
+the rest of the Tool Kit CD (the SBL/SGL headers and library source, and the data-only files), and the R-Type Leo
+Saturn notes docs/01 cites.
 
 ## Where the documents disagree (so far)
 
@@ -91,8 +93,8 @@ English set, and the SBL/SGL headers and library source), and the R-Type Leo Sat
 | VDP2 plane size 10b | 2 H x 2 V pages (15.3 bit map) | invalid, 11b = 2x2 (ch 4, 16.3) | 11b = 2x2 |
 | VDP2 CRAM mode 2 | "RGB each 5 bits" (15.3 bit map) | RGB each 8 bits, 1024 colours (ch 3, 16.3) | 8 bits |
 | VDP2 extended colour calc, line colour on, both enables 1 | 2:1:0 for CRAM mode 0 (Table 12.2, as printed) | 2:1:1 for CRAM modes 1/2; 2:1:0 sums to 3/4 | open - check on the console |
-| SCSP timer period | (255 - TIMx) x count period (text) | 0x00 -> 256 periods, 0xFE -> 1 (Table 4.37) | open - one count apart; measure |
-| SCSP DSP microcode | field names only (SCSP manual Fig 5.1) | programming model only: 128 steps x 64 bits, COEF 64 x 13-bit, ADRS 32 x 16-bit (dAsms, Sound Tool Guide) | the 64-bit bit layout is in neither; look in the Tool Kit CD |
+| SCSP timer period | (255 - TIMx) x count period (text) | 0x00 -> 256 periods, 0xFE -> 1 (Table 4.37) | open - one count apart; measure. The online SCSP manual (2.50) says the timers count up and interrupt at 0xFF, which gives 255 - TIM, but its own table still gives 256 periods at 0x00 (and prints the formula as "225 - TIM") |
+| SCSP DSP microcode | field names only (SCSP manual Fig 5.1) | programming model only: 128 steps x 64 bits, COEF 64 x 13-bit, ADRS 32 x 16-bit (dAsms, Sound Tool Guide) | the 64-bit bit layout is in neither, nor in the online 2.50 SCSP manual (MPRO[63:0], four words per step at 0x100800, layout only in a figure); still to find in the Tool Kit CD's sound tools or source |
 | SMPC SR during INTBACK | b7 0, b6 1, b5 PDE, b4 RESB (SMPC manual ch 2) | b7 1, b6 PDL, b5 NPE, b4 RESB, b3-0 port modes (ch 3) | ch 3 (peripheral-control detail) - check |
 | SMPC quiet time after V-BLANK-IN | "300 ms" (one sentence, 2.2) | 300 us (everywhere else) | 300 us |
 | INTBACK issue point | VBI + 300 us .. V-BLANK-OUT (SMPC manual) | from the V-BLANK-OUT interrupt (docs/01, SBL manper.txt) | docs/01 - proven on the console |
@@ -121,8 +123,8 @@ English set, and the SBL/SGL headers and library source), and the R-Type Leo Sat
 | XA ADPCM levels | B = 18.9 kHz, C = 37.8 kHz (know-how) | B = 37.8 kHz, C = 18.9 kHz (FAQ; ADPCM Encoder manual; the XA standard) | B = 37.8, C = 18.9 |
 | SMF tracks | 16 + tempo (FAQ, know-how) | 32 including tempo (sequence error list) | 32 is the converter's limit; the driver plays MIDI channels 1-16, so 16 is the usable limit |
 | VDP2 2-word pattern name, flip bits | HF bit 15, VF bit 14 of the first word (Graphic Tools Guide, SEGA2D format) | VF bit 15, HF bit 14 (VDP2 manual) | VDP2 manual |
-| SCSP master register for CD-DA / MPEG audio | `0x25B00400 = 0x000F` (MPEG library appendix) | MEM4MB must be 1 (STN-51); driver start-up writes byte 02h there (driver 2.20 guide) | keep MEM4MB = 1 (0x020F) |
-| CD-DA / MPEG audio EFSDL | 7 (MPEG library appendix example) | 110b = 6, i.e. 6 dB below maximum (STN-29, which the appendix cites) | 6 (Sega's own VCD sample 2.01 replaced its direct SCSP writes, including 0x25B00400 = 0x000F, with SND_SetCdDaLev(6, 6) - this also supports the MEM4MB row) |
+| SCSP master register for CD-DA / MPEG audio | `0x25B00400 = 0x000F` (MPEG library appendix) | MEM4MB must be 1 (STN-51); driver start-up writes byte 02h there (driver 2.20 guide) | keep MEM4MB = 1 (0x020F). Settled: the online 2.50 SCSP manual itself prints 0x25B00400 = 0x020F for CD-DA, and 0x0200 right after reset |
+| CD-DA / MPEG audio EFSDL | 7 (MPEG library appendix example) | 110b = 6, i.e. 6 dB below maximum (STN-29, which the appendix cites) | 6 (Sega's own VCD sample 2.01 replaced its direct SCSP writes, including 0x25B00400 = 0x000F, with SND_SetCdDaLev(6, 6) - this also supports the MEM4MB row). The online 2.50 SCSP manual reconciles them: EFSDL 7 (0 dB) only while CD-DA is the only sound, lower when anything else plays - so 6 in a game |
 | SH-2 clock | 28.6 / 26.8 MHz (README) | NTSC 28.64 / 26.84 MHz, PAL 28.44 / 26.66 MHz (SGL INIT.TXT) | the README's values are NTSC; a PAL console runs about 0.7 % slower |
 | Backup library work area | 8192 bytes (BUP manual) | 8312 bytes = Uint32[2078] (BUP 1.25 notes), plus 16 KB where the boot-ROM routines are unpacked | 8312; keep both areas global for as long as backup is used |
 | Sound map change, load flag | "the MSB of the 4th byte" of each map entry (SGL HOSOKU) | MSB of byte offset 4, the 5th byte (MAPCHG readme; slSndMapChange's struct {ID, ST_Addr[3], LdFlag, ...}) | offset 4 (the struct) |
@@ -2161,3 +2163,50 @@ machine - which DMA channels, timers and interrupt levels they take, what a cloc
 clear flags - and the rules it learned from broken games. A port that mixes its own code with SBL or SGL, or replaces
 them, collides with exactly these resources. The low-RAM map, the 1st Read range and the TOC rules are the boot and
 disc contract the owner's `.cue/.bin` builder has to meet.
+
+**Part 8 - the online 2.50 hardware manuals, Programmer's Guide and SGL pages compared with the English set.** The
+online manual 2.50 is the Japanese original that the English set was translated from, two years newer. Its hardware,
+Programmer's Guide and SGL pages were compared with the English text and Sega's PDFs by script: every hex value and
+every number with a unit on each online page, and every numbered section, was looked up in the English. Each flagged
+page was read, and two manuals that exist only online were read in full.
+
+* **What matched.** The VDP1, SCU and SMPC pages hold nothing that the English set lacks, apart from the changes the
+  2.50 change history already lists (Part 1). The SGL tutorial and the CD builder script grammar (2nd ed., 1.71) match
+  the English; their flags are formatting.
+* **Clocks (Overview manual, new tables).** SH-2: NTSC 26.8741 MHz (320 mode) and 28.6364 MHz (352 mode); PAL 26.6877
+  and 28.4377 MHz. The SCU-DSP runs at half the SH-2 clock (13.34 to 14.32 MHz).
+* **SCSP, chapter 1 (rewritten for 2.50).**
+  * Start-up: after the SMPC releases the SCSP, wait about 30 us, then write 0x0200 to 0x25B00400 (MEM4MB = 1,
+    DAC18B = 0) before loading anything.
+  * The SH-2 side may not use byte accesses to the sound block. The 68000's RESET and TAS instructions are forbidden,
+    and user interrupts are levels 1-6.
+  * **CD-DA set-up.** CD-DA comes into the mixer as slots 16 (left) and 17 (right). The manual's values are
+    0x25B00216 = 0x00FF, 0x25B00236 = 0x00EF and 0x25B00400 = 0x020F: EFSDL 7, pans 0x1F/0x0F, MVOL 0xF.
+  * EFSDL 7 (0 dB) is for CD-DA playing alone; lower it when other sounds play, or the mix clips. For mono, set both
+    pans to 0 and EFSDL one lower. CD-DA and MPEG audio can't play together.
+* **SCSP register map.** The DSP program sits at 0x100800-0x100BFF: 128 steps of four words, MPRO[63:0]. The bit
+  layout of a step is still only in a figure. The timers count up and interrupt at 0xFF, which supports 255 - TIM,
+  but the table's 0x00 row still gives 256 periods (see the table above).
+* **VDP2: new material, not in the English set.**
+  * When switching vertical cell scroll off, change that plane's cell-scroll read command in the cycle pattern
+    (0xC/0xD) to 0xF in the same V-blank.
+  * A new section 15.4 gives six techniques:
+    * a bitmap of any width (multiple of 8) with contiguous VRAM, using line scroll plus vertical cell scroll, with
+      the formulas;
+    * VRAM A/B double buffering through the cycle patterns;
+    * rotation parameter mode 2 versus mode 3;
+    * translucent palette sprites through the sprite window and the colour-calculation window;
+    * darkening sprites with depth through the sprite colour-calculation ratios instead of VDP1 Gouraud;
+    * when to use normal shadow and when to use MSB shadow.
+* **CD Communication Interface, MPEG part (only online; read in full).**
+  * Start-up order: CD soft reset, then check for the card, then SYS_CHKMPEG (up to two tries), then CDC_MpInit(ON).
+  * **A running MPEG system slows the CD part, so switch it off when only the CD is used.**
+  * MPEG commands take effect on VSYNC. Issue them from V-blank-out, or after the MPCM flag (HIRQREQ bit 12) is set.
+  * Host output is RGB555 through the MPEGRGB register.
+  * With the decoder idle, the card's memory works as 256 x 2048-byte sectors (512 KB) of extra storage, moved through
+    the CD buffer.
+
+Why this part matters to the next project: where the 1994-95 English manuals and the 1997 Japanese originals differ,
+the Japanese ones are the later word from Sega. This part shows where they add to the English set: the SCSP start-up
+and CD-DA mixer settings, the VDP2 techniques, and the MPEG card interface. Elsewhere the English set can be trusted
+as it stands.
