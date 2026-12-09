@@ -46,8 +46,13 @@ Saturn Game Development* (1994), *Saturn Overview Manual* (ST-103), *Developer T
 15,388 lines), *SCSP User's Manual* (ST-077; its figure-only pages checked as images), *Dual CPU User's Guide* (ST-202), *SCU Final
 Specifications: Precautions* (ST-210), *Developing PAL Compatible Software*.
 
+*SMPC User's Manual* (ST-169) also read in full. That completes the 14 PDFs. They were read as extracted text; where
+the text lost a figure or table, the page was rendered and read as an image (all such pages of the SCSP manual, Table
+12.2 of the VDP2 manual). Other figure-only pages of the earlier manuals were not all re-checked as images - a later
+reading should do it.
+
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-*SMPC User's Manual* (ST-169), `hyousi_tutorial.zip` (2,696 HTML pages: Sega's
+`hyousi_tutorial.zip` (2,696 HTML pages: Sega's
 hardware manuals, Programmer's Guide, sound tools, SGL tutorial and reference), the Developer Tool Kit CD (SBL/SGL,
 samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes docs/01 cites.
 
@@ -73,6 +78,9 @@ samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes doc
 | VDP2 extended colour calc, line colour on, both enables 1 | 2:1:0 for CRAM mode 0 (Table 12.2, as printed) | 2:1:1 for CRAM modes 1/2; 2:1:0 sums to 3/4 | open - check on the console |
 | SCSP timer period | (255 - TIMx) x count period (text) | 0x00 -> 256 periods, 0xFE -> 1 (Table 4.37) | open - one count apart; measure |
 | SCSP DSP microcode | field names only (SCSP manual Fig 5.1) | - | the bit layout is not in the PDFs; look in the Tool Kit CD / sound docs |
+| SMPC SR during INTBACK | b7 0, b6 1, b5 PDE, b4 RESB (SMPC manual ch 2) | b7 1, b6 PDL, b5 NPE, b4 RESB, b3-0 port modes (ch 3) | ch 3 (peripheral-control detail) - check |
+| SMPC quiet time after V-BLANK-IN | "300 ms" (one sentence, 2.2) | 300 us (everywhere else) | 300 us |
+| INTBACK issue point | VBI + 300 us .. V-BLANK-OUT (SMPC manual) | from the V-BLANK-OUT interrupt (docs/01, SBL manper.txt) | docs/01 - proven on the console |
 
 ## Notes, by source
 
@@ -1112,3 +1120,125 @@ TARGET BIGBOX, 2 = TARGET MODEL M, 3 = final. Tools: Hitachi C compiler/asm/link
   with float conversion (NOFL). Microcode field names in the figure: IRA, IWA, IWT, TRA, TWA, TWT, BSEL, ZERO, NEGB,
   XSEL, YSEL, YRL, CRA, SHFT0/1, FRCL, ADRL, ADRGB, MASA, NXADR, TABLE, MWT, MRD, NOFL, EWA, EWT. THE MANUAL GIVES NO
   MICROCODE BIT LAYOUT OR TIMING - look for it in the Tool Kit CD / sound tools docs.
+
+### SMPC User's Manual ST-169-R1 (doc 072694)
+- SMPC = System Manager & Peripheral Control: 4-bit CPU with firmware. Resets/NMIs: MSHRES, MSHNMI,
+  SSHRES, SSHNMI, SNDRES (68000), SYSRES (VDP1, VDP2, SCSP, SCU), CDRES; DOTSEL to the PLL; two 7-bit parallel ports
+  (P1, P2); RTC with battery. Front-panel reset button -> NMI to the master SH-2.
+- Power-on state: sound CPU held in reset (SNDON releases it at its reset vector); VDP1, VDP2, SCU, SCSP accessible;
+  slave SH-2 held in reset (SSHON); dot clock in 320 mode (PLL NTSC 26.8741 MHz, PAL 26.6875 MHz) - VDP1, VDP2 and
+  SH-2 run from it; CKCHG352 -> 352 mode (NTSC 28.6364, PAL 28.4375 MHz); CD block on.
+- Registers (byte access only; cache-through addresses): IREG0-6 0x20100001..0x2010000D (odd bytes, W); COMREG
+  0x2010001F (W); OREG0-31 0x20100021..0x2010005F (R); SR 0x20100061 (R); SF 0x20100063 (b0, R/W; SH-2 writes 1 to
+  set, SMPC clears at command end; other bits undefined). PDR1 0x20100075, PDR2 0x20100077 (7 bits R/W: output bits
+  read back the written value); DDR1 0x20100079, DDR2 0x2010007B (W; 1 = output, 0 = input, default input); IOSEL
+  0x2010007D (W; b0 IOSEL1, b1 IOSEL2: 0 = SMPC control mode, 1 = SH-2 direct mode); EXLE 0x2010007F (W; b0 EXLE1, b1
+  EXLE2: port bit 6 becomes PAD interrupt / VDP2 external latch input - set that DDR bit to input). Write-only
+  registers can't be read back.
+- Commands. Resettable system management (code, time): MSHON 00 (30 us), SSHON 02, SSHOFF 03, SNDON 06, SNDOFF 07 (30
+  us; sound RAM kept), CDON 08, CDOFF 09 (40 us; CD buffer DRAM lost), SYSRES 0D, CKCHG352 0E, CKCHG320 0F (100 ms +
+  alpha), NMIREQ 18, RESENAB 19, RESDISA 1A (30 us). Non-resettable: INTBACK 10 (SMPC interrupt; IREG0-2, OREG0-31;
+  up to 320 ms), SETSMEM 17 (IREG0-3; 40 us). RTC: SETTIME 16 (IREG0-6; 70 us). All write the command code to OREG31
+  when they start.
+- Issue types: A (MSHON, SYSRES, NMIREQ, CKCHG352/320 - master SH-2 is reset or takes an exception; loop waiting);
+  B (SSHON/OFF, SNDON/OFF, CDON/OFF, RESENAB/RESDISA - no parameters); C (SETTIME, SETSMEM - IREG parameters); D
+  (INTBACK - parameters + results + SMPC interrupt). Flow: wait SF = 0, set SF = 1, write IREGs, write COMREG; D: in the
+  SMPC interrupt clear the flag, read SR and OREGs, issue continue/break. (The type B/A flowcharts say "Reads command
+  code in COMREG" - it is a write; type C's says "Resets SF" - it is set.) Polling the SCU interrupt flag or SF instead
+  of using the interrupt is allowed.
+- Timing: the SMPC runs its own tasks at V-BLANK-IN; no command for 300 us after V-BLANK-IN (one sentence says "300
+  ms" - typo; everywhere else 300 us). INTBACK: issue between VBI + 300 us and V-BLANK-OUT; peripheral collection
+  starts at V-BLANK-OUT; status part done ~300 us after issue. After SYSRES/CKCHG320/CKCHG352 (>= 100 ms) wait for the
+  next VBI before INTBACK; issue those commands in VBI+300 us .. next VBI. Other commands: VBI+300 us .. next VBI; in a
+  frame that also has INTBACK, issue INTBACK before V-BLANK-OUT. RTC count-up once a second and reset-button check
+  just after VBI lengthen a command that collides. One task at a time; check SF before every command (else SMPC error
+  or deadlock).
+- From the slave SH-2: not SSHON, SSHOFF, CKCHG352, CKCHG320, INTBACK; everything else OK from either CPU.
+- OREG31 results: MSHON 0x00, SSHON 0x02, SSHOFF 0x03, SNDON 0x06, SNDOFF 0x07, CDON 0x08, CDOFF 0x09 (= the code).
+- SYSRES 0D: resets everything, SH-2 takes the power-on vector -> boot ROM; nothing kept but the 256
+  Kbit battery RAM. OREG31 0x0D.
+- CKCHG352 0E / CKCHG320 0F: an application must NOT issue them - call the boot ROM's clock change routine. After it:
+  VDP1, VDP2, SCU, SCSP at power-on defaults; master SH-2 returns from the routine; slave SH-2 off; CD block and work
+  RAM kept; VRAM NOT kept.
+- NMIREQ 18: NMI to the master SH-2 even if RESDISA. RESENAB 19 / RESDISA 1A: allow / block the reset button's NMI
+  (power-on default: disabled). With RESENAB the button gives an NMI if held for 3 VINTs (debounce). With RESDISA the
+  button only shows in SR b4 RESB (sampled at V-BLANK-IN). (RESDISA's OREG31 is printed oddly; = 0x1A.)
+- INTBACK 10 parameters: IREG0 = 0x00 (no status) or 0x01 (status: time, cartridge code, area code, system status,
+  SMEM, reset mode); during continue/break IREG0 b7 = continue (toggle it), b6 = break (write 1). IREG1: b7-6 port 2
+  mode, b5-4 port 1 mode (00 15-byte, 01 255-byte, 10 reserved, 11 0-byte), b3 PEN (1 = return peripheral data), b1
+  OPE (0 = optimise acquisition time, 1 = don't), b2 and b0 = 0. IREG2 = 0xF0 always.
+- Results: SR (0x20100061) b7 0, b6 1, b5 PDE (more peripheral data), b4 RESB (reset button pressed) - readable any
+  time. OREG0 b7 STE (1 = SETTIME done since SMPC cold reset), b6 RESD (1 = reset disabled, the default). OREG1-7 RTC:
+  year BCD (OREG1 thousands/hundreds, OREG2 tens/units), OREG3 day of week (b7-4, 0 = Sun) + month (b3-0, hex 1-C),
+  OREG4 date, OREG5 hours, OREG6 minutes, OREG7 seconds (BCD). OREG8 b1-0 cartridge code. OREG9 area code: 1 Japan, 2
+  Asia NTSC (Taiwan, Philippines), 4 North America (US, Canada, Mexico), 5 Central/South America NTSC (Brazil), 6
+  Korea, A Asia PAL (East Asia, China, Middle East), C Europe PAL (Europe, Australia, South Africa), D Central/South
+  America PAL; 0 and F prohibited; 3, 7, 8, 9, B, E reserved. OREG10 system status 1: b6 DOTSEL (0 = 320, 1 = 352), b3
+  MSHNMI, b1 SYSRES, b0 SNDRES (b7 0, b5, b4, b2 1). OREG11 b6 CDRES. OREG12-15 SMEM1-4. OREG31 0x10 (may be overwritten
+  by peripheral data).
+- SMPC cold reset (time, SMEM cleared): battery-box reset switch, power-on with no/dead battery, battery inserted with
+  power off. RTC then starts at 31 Dec 1993, Friday 23:59:59. SETTIME 16 (IREG0-6: year thousands/hundreds, tens/units,
+  day-of-week<<4 | month, date, hour, minute, second; BCD except day/month); leap years handled to 2099; impossible
+  values -> undefined. (Its OREG31 address is printed as 0x25FC00BC - wrong; OREG31 is 0x2010005F, result 0x16.)
+  SETSMEM 17 (IREG0-3 = 4 bytes; write all 4 at once: read with INTBACK, modify, write). Power-off during SETTIME or
+  SETSMEM keeps either all-new or all-old data.
+- Peripheral control: SMPC control mode (INTBACK fills OREGs) or SH-2 direct mode (SH-2 drives PDR/DDR). Power-on:
+  IOSEL 0, EXLE 0, DDR 0 (all input). SMPC mode set-up per port: DDR = 0, EXLE = 0, IOSEL = 0.
+- When the OREGs fill, the SMPC raises its interrupt with SR PDE = 1; the SH-2 reads, then continue (toggle IREG0 b7)
+  or break (IREG0 b6 = 1). Continue and break together: prohibited. INTBACK ends when all data is read, on time-over
+  (collection not finished by V-BLANK-IN), or on break.
+- Status-only: IREG0 01, IREG1 00, IREG2 F0. Status then peripherals: IREG0 01, IREG1 08, IREG2 F0; after the status
+  interrupt, toggling IREG0 b7 continues into peripheral data. Peripherals only: IREG0 00, IREG1 = port modes | PEN |
+  OPE, IREG2 F0.
+- Collection timing: without optimisation, collection starts when the SMPC sees V-BLANK-OUT (issue INTBACK after VBI +
+  300 us, before VBO; the "300 us prior to V-BLANK-IN" in one sentence is a typo). Two standard pads finish long before
+  VBI. With optimisation (OPE = 0) the SMPC measures the collection time, then from the next frame starts collection
+  late so that it ends 1 ms before V-BLANK-IN; time-over -> re-measure from VBO. Continue wait time counts in the
+  measured time, so answer the interrupt quickly and at a fixed time.
+- IREG0 during continue/break: b7 CONT (toggle = continue), b6 BR (1 = break), other bits don't care.
+  Mixing direct mode on one port with SMPC mode on the other: give the direct-mode port 0-byte mode in INTBACK.
+- Result layout: SR = peripheral control status, then in OREG: [port 1 status][port 1 data...][port 2 status][port 2
+  data...] (a 0-byte-mode port is left out entirely). Table 3.4: with neither status nor peripheral data = prohibited.
+- SR during INTBACK peripheral collection: b7 1, b6 PDL (1 = this OREG block starts with the first peripheral's data),
+  b5 NPE (1 = more data remains), b4 RESB, b3-2 P2MD, b1-0 P1MD. Outside INTBACK only RESB is defined. (Chapter 2's
+  status-only SR figure shows b7 0, b6 1, b5 "PDE" - a disagreement in bit 7/6 naming with chapter 3's figure.)
+- Port status byte: b7-4 multitap ID (F = direct or nothing; 0-E = multitap; the MD peripheral ID for an UNKNOWN
+  device), b3-0 number of connectors (0 = nothing/unknown, 1 = direct, 2-F = taps). SEGA Tap: ID 0, 4 connectors.
+  SATURN 6P multitap: ID 1, 6 connectors, max 15 bytes per tap - use 15-byte mode. Unknown devices (e.g. a light gun
+  like the Justifier): detect in SMPC mode, then switch that port to SH-2 direct mode.
+- Saturn peripheral ID byte: b7-4 type (0 digital, 1 analog, 2 pointing, 3 keyboard; E = Mega Drive devices), b3-0
+  data size in bytes; size 0 + type 0-E means an extension size byte follows (16-255 bytes). 15-byte mode truncates a
+  big device to 15 bytes; ID 0xFF = tap with nothing connected; type F + size = MD ID = tap with UNKNOWN device.
+- Standard formats (buttons 0 = pressed): digital (type 0, 2 bytes): byte1 Right Left Down Up Start A C B; byte2 R X Y
+  Z L + 3 extension bits. Analog (type 1, 5 bytes): same 2 bytes + AX, AY (0,0 top-left .. 255,255) + AZ (0 bottom ..
+  255 top). Pointing (type 2, 3 bytes): byte1 Yover Xover Ysign Xsign Start Middle Right Left (1 = pressed), XD, YD =
+  magnitude of movement. Keyboard (type 3, 4 bytes): 2 pad-compatible bytes (keys: arrows, ESC = Start, Z = A, C = C,
+  X = B, Q = R, A = X, S = Y, D = Z, E = L), byte3 0 Caps Num Scroll Make 1 1 Break, byte4 key number.
+- SMPC-mode IDs: MD 3-button 0xE1 (1 byte), MD 6-button 0xE2 (2 bytes; byte2 b7-4 Mode X Y Z), Saturn mouse 0xE3,
+  Saturn pad 0x02 (byte2 low 3 bits 1), analog joystick 0x15, keyboard 0x34 (byte2 b2-0 KBTYPE: 000 Saturn/IBM via
+  adapter, 111 unknown).
+- SH-2 direct mode: when the SMPC is too slow, output to a device is needed, an external latch is needed (light gun),
+  or the device isn't supported. Set-up per port: PDR, DDR, IOSEL = 1, EXLE = 1 if latching. Port bits b6-0 = TH TR TL
+  R L D U (Mega Drive names). MD peripheral ID = {R|L, D|U at TH=1, R|L, D|U at TH=0} (TH, TR output, rest input; read
+  2 us after changing TH). Protocols: TH control (MD 3/6-button), TH+TR (Saturn pad), 3-line handshake TH=SEL, TR=REQ,
+  TL=ACK (SEGA tap, SEGA mouse, analog joystick, keyboard, 6P multitap). MD IDs: MD 3-button D, 6-button D and C, SEGA
+  mouse 3, SEGA tap 7, Saturn pad B, analog joystick / keyboard / 6P multitap 5.
+- Direct-mode access: MD ID 5 devices give a Saturn peripheral ID after the MD ID (3-line
+  handshake when D,U = 0,1 at both TH=1 and TH=0; other combinations reserved); other IDs: run that device's own
+  sequence (no Saturn ID). Read lines 2 us after changing TH/TR.
+  * MD 3-button (TH control): TH=1 -> TR C, TL B, R L D U; TH=0 -> TR Start, TL A, R L = 0 0, D U.
+  * MD 6-button: 8 TH phases; 6th phase (TH=0) has R L D U = 0000 (ID becomes C), 7th (TH=1) TR C, TL B, R Mode, L X,
+    D Y, U Z; 8th (TH=0) Start, A, 1111. Keep TH = 1 for > 2 ms between reads.
+  * Saturn pad (TH+TR): TH,TR = 1,1 -> R = L trigger, L D U = 1 0 0; 0,1 -> Right Left Down Up; 1,0 -> Start A C B;
+    0,0 -> R X Y Z. (Buttons 0 = pressed.)
+  * 3-line handshake (Saturn mouse, SEGA tap, analog joystick, keyboard, 6P multitap): start with TH = 0, then toggle TR
+    and wait for TL to follow, reading a nibble each time; end with TH = TR = 1. Mouse: power-on and reset sequences
+    (TL = 0 while initialising; reset = TR 0 with TH 1, mouse answers TL 0, TR back to 1 starts init); data nibbles:
+    ID 0xB, 0xF, 0xF, flags, buttons, XD hi/lo, YD hi/lo. SEGA tap: per-port device IDs (0 MD 3-button, 1 MD 6-button,
+    2 SEGA mouse, F none/unknown) then each device's nibbles. Analog joystick: Saturn ID 0x1 / size 5 nibbles, then pad
+    nibbles, L + 3 extra triggers, AX, AY, AZ, end 0 0. Keyboard: MD ID nibble, size nibble, pad nibbles, L + KBTYPE,
+    lock bits, Make/Break, key number, end. 6P multitap: port status nibbles (ID 1, 6), then per channel M6ID, DSIZE,
+    data.
+- vs docs/01: the manual's INTBACK window is VBI + 300 us .. V-BLANK-OUT (collection starts at VBO); docs/01 (from
+  SBL's manper.txt, proven on the console) issues it from the V-BLANK-OUT interrupt. Both keep clear of the 300 us after
+  VBI; the console result stands.
