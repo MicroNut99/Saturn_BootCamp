@@ -475,8 +475,7 @@ TARGET BIGBOX, 2 = TARGET MODEL M, 3 = final. Tools: Hitachi C compiler/asm/link
   instruction LOP+1 times. END (1111 0) clears EX; ENDI (1111 1) also sets E (DSP end interrupt). DMA continues past
   END until complete. Loading by DSP: MVI addr,RA0; DMA D0,PRG,n; MVI start,PC.
 
-### VDP1 User's Manual ST-013-R3 (16 Jun 1994; rev 7.1 6 Dec 1993, 1st ed 20 Feb 1994 added EOS in FBCR, HSS and
-### Pclp in PMOD)
+### VDP1 User's Manual ST-013-R3 (16 Jun 1994; rev 7.1 6 Dec 1993, 1st ed 20 Feb 1994 added EOS in FBCR, HSS and Pclp in PMOD)
 - VDP1 base 0x05C00000 (+0x20000000 cache-through). VRAM 4 Mbit DRAM 0x000000-0x07FFFF; FB 2 x 2 Mbit at 0x080000-
   0x0BFFFF (only the draw buffer visible; display one = rear bank, not accessible); 0x0C0000-0x0FFFFF reserved;
   system regs 0x100000 (to 17FFFF); 0x180000-1FFFFF prohibited (manual says abs 0x5D80000).
