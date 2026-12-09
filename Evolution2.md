@@ -1,0 +1,98 @@
+# Evolution 2 - closing the gaps Evolution1 left (9 Dec 2026)
+
+Evolution1 ended with a list of what its reading did not do. This file is the reading that does it, written as it
+goes, so a later session (or this one after its memory is summarised) works from it, not from recall:
+
+1. the PDFs' figure and table pages, looked at as images (Evolution1 read them as extracted text; only the SCSP
+   manual's figure pages and VDP2 Table 12.2 were viewed);
+2. the SBL library and sample source, read line by line (Evolution1 Part 9 checked it by machine);
+3. the GIF figures of the HTML sets;
+4. the Macintosh (HFS) half of the Developer Tool Kit CD;
+5. the bit layout of an SCSP DSP step.
+
+**Method for 1.** A page is "a figure page" if PyMuPDF finds 40 or more drawn path items on it or an image over
+20,000 pt² (the "SEGA Confidential" watermark is a 287x450 image on alternate pages and does not count). That gives
+VDP1 116 of 178 pages, its supplement 3/14, SCU 145/189, ST-210 10/14, Dual CPU 2/12, Overview 42/67, SMPC 85/118,
+VDP2 372/440, Disc Format 18/43, DTS Training 268/268, Intro to Game Dev 4/40, Introduction Manual 1/10, PAL 1/4.
+Each was rendered at 1.25x, two pages to an image, and read. Below, per manual: only what the images hold that the
+extracted text (and so Evolution1) lost or got wrong. "Nothing new" is said when a manual's figures added nothing.
+
+## 1. The PDFs' figures
+
+### VDP1 User's Manual (ST-013-R3)
+
+- p.4-11 (Table 1.1, Figs 1.2-1.9): the parts as Evolution1 has them. Fig 1.6: the "anti-aliasing" of distorted
+  sprites and polygons copies the colour code into the pixel beside each diagonal step (both directions shown), so
+  those pixels are written twice. Fig 1.7: a polygon is filled by lines, and a concave one shows the fill spilling
+  past the edge between B and D.
+- p.22-23, 34, 36-37: the frame-buffer pixel layouts, Tables 2.1/4.1/4.2 as Evolution1 has them. Table 4.1's "internal
+  update period" column: TVMR - PTM as needed, VBE per field; FBCR - FCM/FCT per field, the rest at the buffer change;
+  PTMR - 01 at once, 00/10 at the buffer change; EWDR/EWLR/EWRR - at the buffer change; ENDR - at once.
+- **p.41 Table 4.3(a) (FBCR use, VBE = 0) holds a fact the text does not say**: in "manual mode (change)" (FCM = FCT =
+  1) the field in which the change is pending shows the displayed buffer as **"Display and erase/write"** - the erase
+  (EWDR over EWLR-EWRR) runs on the displayed buffer behind the beam in that field, so the buffer that becomes the draw
+  buffer at the change is already erased. Then the next row ("Display" / "Draw", no setting) runs at "20 frames/sec"
+  in the example. So a program using manual change gets its clear from the erase function and needs no clear polygon
+  (if EWLR/EWRR cover the screen and EWDR is the clear colour). Footnotes: the setting is written right after V-BLANK-
+  OUT; a change takes effect "from the first of the field"; going back to 1-cycle needs an erase specified in the field
+  just before.
+- p.42 Table 4.3(b) (the VBE timing chart): as Evolution1's erase-and-change sequence. Nothing new.
+- p.70-86 (CMDCTRL, Table 6.1, jump modes, zoom points Figs 6.1-6.3, Dir Fig 6.4, CMDPMOD, HSS Fig 6.5, mesh Figs
+  6.8-6.9, end codes): as Evolution1, plus:
+  - **Pre-clipping (p.83, Fig 6.6)**: a drawing command is drawn as a group of lines; with Pclp = 0 VDP1 checks each
+    line against the drawing area first, which costs "up to five CPU clock cycles for one line". For small parts
+    whose points are mostly inside the drawing area that check is pure overhead: "When most of the picture is inside
+    the drawing area ... greater efficiency is achieved when Pclp = 1". For large parts reaching far outside, Pclp = 0
+    is faster. (Table: Pclp 0 = "pre-clipping with horizontal inversion", 1 = "no pre-clipping and no horizontal
+    inversion" - the inversion meaning a line that starts outside is drawn from its inside end.) **So 16x16 sprites
+    that are on screen should be drawn with Pclp = 1.** Evolution1 had the overhead (from the supplement) but not
+    this advice. Pclp and HSS exist only on VDP1 version 1 (MODR bits 15-12 = 1); on version 0 they must be 0
+    (supplement Table 3.1, pages 6-7, as Evolution1 has it).
+- Supplement (ST-13-SP1) pages 6-7, Table 3.1: as Evolution1. Nothing new.
+- VDP1 pages viewed: all 116 figure pages and the supplement's 3. Command-table layouts (Figs 5.5, 7.x, 8.x) were
+  checked field by field against the M1 test disc's lists (tools/vdp1bench in Saturn_MetalSlugX): system clip XC/YC
+  at +14/+16, local XA/YA at +0C/+0E, polygon PMOD with ECD = SPD = 1, sprite PMOD ECD = 1 / SPD = 0 (allowed; ECD =
+  0 with SPD = 1 is the forbidden pair, p.87), Dir bit 4 = horizontal flip, CMDSIZE X/8 << 8 | Y.
+  - End codes (p.86): with ECD = 0 a second end code (FH in 16 colours) ends the row and the rest is skipped; the end
+    code then cannot be a colour. With HSS = 1 and reduction, use ECD = 1.
+  - Mesh (p.85): drawn pixels are those with (X + Y) even; a 45-degree line starting on an odd point draws nothing.
+
+### SCU Final Specifications: Precautions (ST-210) and Dual CPU User's Guide (ST-202)
+
+- ST-210, all 10 figure/table pages (items No. 01-36, Table of No. 21's start factors, No. 25's indirect table): as
+  Evolution1 has them, item by item. Nothing new.
+- ST-202's two (cover, update history: v1.2 9 Dec 1994 corrected 0x28000000 to 0x21800000 in 6.1): nothing new.
+
+### SCU User's Manual (ST-097-R5), pages 2-89 so far (registers, DMA, interrupts, A-bus; chapter 4 DSP begun)
+
+- Figs 1.1-1.23, 2.1-2.22, 3.1-3.32, Tables 2.1-3.24: as Evolution1 has them. Checked against the M1 test disc's SCU
+  use: D0R/D0W/D0C/D0AD/D0EN/D0MD offsets (Fig 1.7, 3.1-3.10), D0AD 0x101 = read +4 / write +2 for the B-bus (Fig
+  3.6-3.8: the B-bus is 16 bits, so the write add counts in 2-byte units), factor 111 = start bit (Table 3.4), level-0
+  DMA end = IST/IMS bit 11, vector 0x4B, level 5; sprite draw end = bit 13, 0x4D, level 2; V-BLANK-IN = bit 0, 0x40,
+  level F (Table 2.1).
+- Fig 3.12 (p.48) shows what the text only implies: a higher level started while a lower one runs **interrupts** the
+  lower ("interrupted" state) until it ends; a lower one started while a higher runs **waits** ("standby").
+- Timer 1 counts down at "7 MHz, about 1/4 the system clock" (p.31): a dot clock, so timer 1 values are in dots
+  (ST-210 No. 31's limits 0x1AA for 320 px etc. are the dots in a line).
+- **Sega's own DMA code agrees** (SBL DMA_SCU0.C / DMA_SCU1.C, read line by line): `DMA_ScuMemCopy` uses level 0,
+  direct mode, read +4, write +2 for a B-bus destination (+4 otherwise), keep (no update), factor 7; it refuses work
+  RAM-L (memcpy instead, ST-210 No. 04); `DMA_ScuSetPrm` writes DxR, DxW, DxC, DxAD, DxMD and `DMA_ScuStart` writes
+  DxEN = GO | EN last, with interrupts masked, after hooking the DMA-end interrupt (SYS_SETUINT_NO_MACSAVE); its
+  "busy" status comes from that interrupt (`dma_int_status`), not from the deleted status register.
+
+### VDP2 User's Manual (ST-058-R2): the pages the M1 test disc uses (14-60, 76-79, 127-130, 175-176, 180-209)
+
+- **p.16: TVMD's DISP must go from 0 to 1 inside the V-blank.** With DISP = 0 the whole frame is blank, so TVSTAT's
+  VBLANK cannot be waited on to find the V-blank (Ymir reads it 1 throughout). SBL's SCL writes TVMD from its
+  V-BLANK-IN interrupt (`SCL_VBLV.C` / the register flush in `SCL_FUNC.C`), and the interrupt still comes with the
+  display off. Evolution1 did not have this.
+- p.28: VRSIZE (0x180006) bit 15 VRAMSZ (0 = 4 Mbit) "must be set before data is written to VRAM"; bits 3-0 the
+  VDP2 version (first = 0). SBL writes it in its register flush. Evolution1 lists the register but not the order.
+- p.32-36, Figs 3.2-3.8, Tables 3.2-3.5: the cycle-pattern rules as Evolution1 and BootCamp docs/01 section 4 have
+  them, plus: "be sure to set 'do not access' for the remaining access time"; in normal mode a pattern-name read at T0
+  lets the character read be at T0-T2 or T4-T7 (Table 3.4); when VRAM is not split, the A1/B1 registers are ignored.
+- p.45-46: in colour RAM mode 0, a write to the first half is also written to the second half; colour data must be
+  written after CRMD is set.
+- p.48-49 BGON, p.60 CHCTLA, p.76-79 PNCN, p.127-130 zoom and ZMCTL, p.175-176 BKTA (word address), p.188 SPCTL,
+  p.201-202 sprite types (type 0 = PR 15-14, CC 13-11, DC 10-0, confirming Evolution1's from-memory note), p.209
+  PRIS: as Evolution1 has them.
