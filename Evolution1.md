@@ -59,9 +59,13 @@ three separate volumes, the Sound Tool Guide, the Authoring Tool Guide, the SGL 
 The HTML set's figures and tables are GIFs; where a page's facts live only in an image (SGL memory maps, the
 ATTRIBUTE value tables, the SCSP formula) this reading did not see them - a later reading should.
 
+The Developer Tool Kit CD is being read now (its section at the end says how and how far). Done so far: its release
+notes, the online manual 2.50's change history (errata against the English set) and all 52 Developer's Information
+notes (STN-1..52).
+
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-the Developer Tool Kit CD (SBL/SGL, samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes
-docs/01 cites.
+the rest of the Tool Kit CD (FAQ, Software Creation Standard 3.00, tool guides, the TXT manuals, SBL/SGL source),
+and the R-Type Leo Saturn notes docs/01 cites.
 
 ## Where the documents disagree (so far)
 
@@ -101,6 +105,10 @@ docs/01 cites.
 | SGL sound pan | -127..127 (SGL Reference) | -128..+127 (SGL Tutorial 14-2) | -127..127; the low 3 bits are dropped anyway |
 | SGL text plane | NBG0, 64x64 cells (Reference slLocate; Tutorial 8-5, 8-10) | "rotary scroll screen" (Tutorial 8-12, once) | NBG0 |
 | CRAM mode 2 colours | 1024 of 16.7M (Tutorial 8-5 table text, VDP2 manual) | "2048 of 16.77 million" (Tutorial 8-5, one sentence) | 1024 |
+| VDP1 polyline command | select bits 0100b (VDP1 manual 7.8 text) | 0101b (manual 2.50 errata; the command table's "5 polyline") | 0101b |
+| SCSP common control | an IE bit beside OF/OE/IO/IF; MIEMP flag (SCSP manual) | IE and MIEMP deleted (manual 2.50 errata) | deleted |
+| VDP2 normal mode + VDP1 hi-res | not ruled out (VDP2 manual 1994) | forbidden; VDP2 hi-res + VDP1 normal/rot16/rot8 allowed (STN-22) | STN-22 |
+| SH-2 direct mode (SMPC) | a documented peripheral mode with MD access procedures (SMPC manual) | forbidden except for the Virtua Gun; procedures deleted (STN-42, errata) | forbidden |
 
 ## Notes, by source
 
@@ -1640,3 +1648,89 @@ read in full.** What a Saturn game here needs from them:
 
 Five more disagreements from these are in the table above (sequences per bank, rotation parameter area, pan range,
 the text plane, CRAM mode 2 colours); the area-code row now has the 1995 standard's answer.
+
+### Developer Tool Kit CD - "SEGASATURN DEVELOPMENT TOOL KIT" (L21-1000, release notes 25 Aug 1997)
+
+Read from the archive in the repository root (3 parts, md5 a69540b49cddd952d562cf85f22e218e). It is a disc image: a
+MODE1 data track and a 1.76 MB audio track. The data track is an ISO9660/HFS hybrid. Its Macintosh partition (sound,
+graphics and movie tools) can't be read here. The ISO side holds 5,183 files (253 MB), and its root also boots on a
+Saturn: Sega's "Flash Sega Saturn" shop-demo system runs the SBL, SGL and Cinepak samples. Everything is in Japanese
+(Shift-JIS). It contains SBL 6.21 and SGL 3.20 with library source, GCC-SH 96/09/04, the CD tools, sound driver 2.20,
+the SCU-DSP assembler and simulator, Cinepak 1.21, and online manual **2.50**. That manual is a newer edition of the
+whole English set above, plus Software Creation Standard 3.00, Developer's Information and the FAQ. It was turned into
+UTF-8 text (3.09 million characters).
+
+**Part 1 - release notes, the 2.50 change history and Developer's Information STN-1..52, read in full.** The change
+history is Sega's errata list against "Developer's Documentation Vol.1 Electronic Version Rel.1", which is the English
+set read above. The STNs are Sega's binding technical notes. Together they are the most direct list of console rules in
+any document here:
+
+* **Corrections to what the earlier documents say.**
+  * The slave SH-2's start address is set with **SYS_SETSINT(0x94, entry)**. That writes 0x06000250, the boot ROM's
+    slave dispatch address (SBL SPR_SLV.C; STN-28). 0x164 is the slave's FRT input-capture vector. Part 1 above has
+    been corrected.
+  * CLUT RGB codes have MSB = 1.
+  * The polyline command is 0101b.
+  * The SCU indirect table order is count, write address, read address.
+  * SCU DMA status and forced-stop registers are gone.
+  * Area symbols are J/T/U/E only. K, B, A and L were remapped to T, U, E, E, and 05h/06h/0Ah/0Dh are SEGA RESERVED
+    (STN-31).
+* **SCU (STN-10, STN-39, STN-49, errata).**
+  * SCU registers are accessed **only through cache-through addresses**.
+  * Never write the interrupt status register (0x25FE00A4) or unused addresses.
+  * **No SCU-DMA write to the A-bus, no SCU-DMA read from VDP2, no SCU-DMA with work RAM-L.**
+  * **During an A-bus<->B-bus DMA the CPU must not touch the A-bus or B-bus: the wait can stop SDRAM refresh and hang
+    the machine.**
+  * Only 2 DMA channels at once keep their priority, and a DSP DMA counts as one.
+  * Never start level 2 while level 1 runs, and never rewrite a running level's registers.
+  * **No indirect mode from the CD block.** An A-bus source must use the +4 read add.
+  * Count registers are write-only. Count 0 means the maximum: 1 MB for level 0, **4 KB for direct levels 1/2**, and
+    1 MB for indirect transfers on any level.
+  * Reading the DSP program-control port clears V and can lose the DSP-end interrupt. DSP pause/step corrupt its data
+    RAM.
+  * The A-bus interrupt mask stays 1 except for modems. Don't touch the A-bus refresh enable.
+* **SMPC (errata, STN-42).**
+  * **Games must not issue MSHON, CDON, CDOFF, SYSRES or the clock-change commands.** Change the clock only with
+    SYS_CHGSYSCK.
+  * **SSHOFF is allowed only while the slave runs from its cache alone.**
+  * **With the 68000 stopped (SNDOFF), the SH-2s must not go 0.5 s without touching sound RAM.** Stop it only to load
+    the driver, then restart it at once. A game that doesn't use the 68000 runs an endless loop on it.
+  * SH-2 direct mode is forbidden except for the Virtua Gun. Reserved peripheral bits must not be used.
+* **SCSP / 68000 (STN-51).** **TAS and RESET must not be used on the 68EC000.** MEM4MB must be 1.
+* **VDP1 / VDP2 (STN-22-25, STN-36, errata).**
+  * **Initialise VDP1, VDP2 and the SCSP yourself.** The boot ROM's settings are left in the chips, and undefined
+    behaviour differs between Saturn models.
+  * VDP1 polygon commands need ECD = SPD = 1. Setting Clip requires a user-clip command.
+  * VDP2 normal mode with VDP1 hi-res or HDTV is forbidden.
+  * LSMD 00 with VDP1 DIE 1 can't display VDP1.
+  * **TVSTAT's VBLANK bit is valid only while DISP = 1** (it reads 1 with the display off).
+  * NBG0/1 flip bits only at 16/256 colours.
+  * Double-density interlace windows can't end at Y 0x1FC-0x1FF.
+  * The pattern-name bank table (Table 3.2) applies.
+  * **Some palette-sprite pixel values are taken as VDP2 "normal shadow" and vanish** (Table 9.2 / STN-25).
+* **CD (STN-1, 2, 5, 19, 21, 29; GFS errata).**
+  * **Drive seek duty <= 33 % over 10 minutes.**
+  * No pre-emphasis on CD-DA.
+  * **Always enable read retry.** GFS_Init sets ECC 5 / retry 15. MPG_Init clears them, so set them again.
+  * On an error, pause, wait for PAUSE, then retry at least 3 times. If it still fails, show a message or go to the
+    multiplayer (SYS_EXECDMP). Tray open (DCHG) also goes to the multiplayer. In a product the boot ROM clears DCHG,
+    and the game must not.
+  * **CD-DA level 6 dB below maximum** (EFSDL 110b, driver 80h C0h/C0h).
+  * During an SCU-DMA from the CD only six GFS calls are allowed.
+* **Memory and carts (STN-35, 46, 47, 52).**
+  * **0x06000000-0x06001FFF is the system's**, except the stacks 0x06000E00-0x06001FFF.
+  * **The extended RAM cart and the data cartridge are data only: no program code, run in place or copied**
+    (STN-46/47, "絶対厳守"). That is the rule docs/01 rediscovered on the console when code in the cart corrupted itself
+    (V12-V16).
+  * The RAM cart is set up by writing 1 to 0x257EFFFE, then 0x25FE00B0 = 0x23301FF0 and 0x25FE00B8 = 0x13. Its ID at
+    0x24FFFFFF is 5Ah (8 Mbit) or 5Ch (32 Mbit). Check both.
+  * The cart takes no SCU-DMA writes and no burst writes. It is about 4x slower than RAM-L. **SYS_CHGSYSCK destroys
+    its contents.**
+  * The backup library's work area is Uint32[2048 + 30].
+* **Peripherals.** The notes give the formats and IDs of the mission stick (15h/19h), racing controller (13h), multi
+  controller (02h/16h), shuttle mouse (E3h), keyboard (34h), twin stick (pad, 02h) and Virtua Gun (direct mode). They
+  also give the System ID peripheral characters: A J K M S T C D E F G P X R W.
+
+Why this part matters to the next project: docs/01 learned several of these rules by losing builds on the console (no
+code in the cart, the cart's setup values, the A-bus write timing, SMPC timing). Sega had written them down by 1997.
+Every remaining STN rule is one the console will enforce whether or not an emulator does.
