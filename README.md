@@ -18,6 +18,9 @@ What the finished kit is meant to give you, as CD32X BootCamp does for the Sega 
   CD audio and a save in the backup RAM;
 - the rules learned on the console, written down, so a new game doesn't have to find them again.
 
+> **For an AI working here:** read [Evolution1.md](Evolution1.md) first - the record of the first full reading of
+> this repository, what each document says, where they disagree, and why every one of them matters to a game here.
+
 ## What you need
 
 | | |
