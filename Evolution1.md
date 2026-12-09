@@ -43,11 +43,11 @@ that, for these reasons:
 Read in full, every line: README.md, docs/01, and the PDFs *Saturn Introduction Manual* (ST-155), *Introduction to
 Saturn Game Development* (1994), *Saturn Overview Manual* (ST-103), *Developer Technical Support Saturn Training*
 (1994), *Disc Format Standards Specification Sheet* (ST-040), *SCU User's Manual* (ST-097), *VDP1 User's Manual* (ST-013) and its supplement, *VDP2 User's Manual* (ST-058, all
-15,388 lines), *Dual CPU User's Guide* (ST-202), *SCU Final
+15,388 lines), *SCSP User's Manual* (ST-077; its figure-only pages checked as images), *Dual CPU User's Guide* (ST-202), *SCU Final
 Specifications: Precautions* (ST-210), *Developing PAL Compatible Software*.
 
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-*SCSP User's Manual* (ST-077), *SMPC User's Manual* (ST-169), `hyousi_tutorial.zip` (2,696 HTML pages: Sega's
+*SMPC User's Manual* (ST-169), `hyousi_tutorial.zip` (2,696 HTML pages: Sega's
 hardware manuals, Programmer's Guide, sound tools, SGL tutorial and reference), the Developer Tool Kit CD (SBL/SGL,
 samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes docs/01 cites.
 
@@ -70,7 +70,9 @@ samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes doc
 | VDP2 RAMCTL bit 15 | CRKTE (VDP2 ch 6, 16.3) | unused (16.1 register map) | CRKTE |
 | VDP2 plane size 10b | 2 H x 2 V pages (15.3 bit map) | invalid, 11b = 2x2 (ch 4, 16.3) | 11b = 2x2 |
 | VDP2 CRAM mode 2 | "RGB each 5 bits" (15.3 bit map) | RGB each 8 bits, 1024 colours (ch 3, 16.3) | 8 bits |
-| VDP2 extended colour calc, line colour on, both enables 1, CRAM mode 0 | 2:1:0 (Table 12.2) | 2:1:1 in the CRAM mode 2 row; 2:1:0 sums to 3/4 | likely 2:1:1 - check on the console |
+| VDP2 extended colour calc, line colour on, both enables 1 | 2:1:0 for CRAM mode 0 (Table 12.2, as printed) | 2:1:1 for CRAM modes 1/2; 2:1:0 sums to 3/4 | open - check on the console |
+| SCSP timer period | (255 - TIMx) x count period (text) | 0x00 -> 256 periods, 0xFE -> 1 (Table 4.37) | open - one count apart; measure |
+| SCSP DSP microcode | field names only (SCSP manual Fig 5.1) | - | the bit layout is not in the PDFs; look in the Tool Kit CD / sound docs |
 
 ## Notes, by source
 
@@ -870,9 +872,10 @@ TARGET BIGBOX, 2 = TARGET MODEL M, 3 = final. Tools: Hitachi C compiler/asm/link
 - Extended colour calculation (EXCCEN, normal TV mode only): second image becomes a fixed mix of second and third
   (and third+fourth when line colour is inserted), giving 3- or 4-screen blends. Table 12.2 ratios (2nd:3rd:4th, in
   quarters): no extended effect = 4:0:0; second-image enable 1 = 2:2:0; with line colour inserted and both enables 1:
-  CRAM mode 2 row 2:1:1, CRAM mode 0 row printed 2:1:0 (sums to 3/4 - probably a misprint for 2:1:1; check on
-  hardware). CRAM mode 1: blending only where the images are RGB format (palette second image -> 4:0:0). Insertion
-  makes the second image palette format.
+  CRAM mode 0 row 2:1:0, CRAM mode 1/2 row (3rd and 4th images RGB) 2:1:1 (checked on the page image: the 2:1:0 is
+  really printed; it sums to 3/4 - a misprint for 2:1:1 or a real quirk; check on the console). CRAM modes 1/2: the
+  extra blending only where the images below are RGB (palette 3rd image -> 4:0:0). Insertion makes the second image
+  palette format.
 - Gradation (shading; normal TV mode, CRAM mode 0 only): the chosen screen is horizontally blurred 1:1:2 (2 dots left
   : 1 dot left : this dot), the result forced as the second image where that screen is top or second; no transparent
   dots in it (wrong at edges); excludes line colour insertion and extended calc.
@@ -971,3 +974,141 @@ TARGET BIGBOX, 2 = TARGET MODEL M, 3 = final. Tools: Hitachi C compiler/asm/link
   entries: scroll int 11 bits + frac 8 bits; H increment int 3 bits + frac 8 bits, each in two words; only the enabled
   items appear, per interval (e.g. every 2 lines with LSCY+LZMX: V scroll, H increment per pair of lines). Vertical
   cell scroll entries: int 11 + frac 8; NBG0/NBG1 interleave per cell. The remaining tables repeat chapters 6-8.
+
+### SCSP User's Manual ST-077-R2 (doc 052594; 1st ed 30 Nov 1993, 2nd 8 Jan 1994, 3rd 24 Feb 1994)
+- Sound system: MC68EC000 (12.5 MHz part run at 11.2896 MHz; auto-vector interrupts 1-7) + SCSP (22.5792
+  MHz) + 4 Mbit (512 KB) sound DRAM + DAC. Runs independently of the main system; the 68000 can't reach main memory -
+  all exchange is the main side reading/writing sound RAM and SCSP registers through the SCU (B-bus). Undefined
+  register bits: write 0.
+- Sound-side map: 0x000000-0x07FFFF sound RAM; 0x080000-0x0FFFFF expansion, not fitted, access forbidden;
+  0x100000-0x100EE3 SCSP registers. Main-CPU addresses differ (sound RAM 0x05A00000, registers 0x05B00000 - SCU map).
+- Start-up: SMPC holds the sound system in reset at power-on. After the SCSP reset is released, ~30 us of register
+  initialisation - no access then. Before downloading: write 0x100400 with MEM4MB = 1 (b9) and DAC18B = 0 (b8)
+  (0x100400 = b15-b10 0, b9 M4, b8 D8, b7-4 VER, b3-0 MVOL). The 68000 fetches SSP/PC from 0x000000-0x000007 of sound
+  RAM, so write the vectors there; then the SMPC releases the 68000 (SNDON). Clearing all 4 Mbit by continuous writes
+  takes ~100 ms.
+- Interrupts: main -> 68000 by writing 1 to bit 5 (SCIPD) of the interrupt register; every interrupt source the 68000
+  can get can also go to the main CPU (SCU sound request, usable as an SCU DMA start factor). 68000 vectors: standard
+  68000 table; 0x64-0x7C auto-vector levels 1-7. Sega's sound driver uses level 7 - not available to users. (The
+  table prints vector "7" at 0x10 for illegal instruction - it is vector 4.)
+- Main CPU interface: 16-bit accesses only (no bytes). Every access is buffered and the SCSP holds MCRDYN (wait)
+  until done - avoid long runs of accesses except at power-on. Main CPU has priority over the 68000, so the 68000
+  slows when the main side hammers the SCSP.
+- Sound RAM arbitration per sample (1/44.1 kHz = 22.68 us = 128 memory cycles): 1 PCM reads / DSP, 2 refresh (2
+  cycles per sample -> 126 usable), 3 SCSP DMA, 4 main CPU (SCU), 5 68000. Each sounding slot uses 2 cycles (32 slots
+  -> 64); a slot whose EG is at max attenuation (0x3FF) doesn't read - KEY_OFF silent slots. DSP up to 64 cycles
+  (use its internal RAM). SCSP DMA slows the 68000.
+- SCSP: 32 slots (PCM or FM, any mix; FM 2-32 operators, free feedback), per slot LFO (saw, square, triangle, noise)
+  and 4-segment EG; 44.1 kHz fixed output, linear interpolation; 16/8-bit linear two's-complement samples; pitch -8..+7
+  octaves, 1024 steps per octave; loops normal/reverse/alternating. DSP 128 steps per sample: program 128 x 60 bits,
+  coefficients 64 x 13, temp RAM 128 x 24; 24x13 -> 26-bit multiply; 26-bit adder; 24-bit bus. Mixer: 8 level steps,
+  31 pan steps, 16 effect send and 16 return channels, stereo master volume. 3 8-bit timers with prescaler, DMA
+  (SCSP <-> sound RAM), interrupt controller (main + sound CPU), MIDI in/out, digital audio input, 16/18-bit DAC
+  interface. External interrupt input not connected on Saturn.
+- Register map (sound-side): 0x100000-0x1003F7 slot registers, slot n at 0x100000 + n*0x20 (0x18 bytes
+  used, 12 words; Table 4.3 prints slot "27" twice - the second is 28); 0x100400-0x10042F common control (24 words);
+  0x100600-0x10067F sound data stack SOUS (generation A 0x600-0x63F, B 0x640-0x67F, 32 words each); 0x100700-0x100EE3
+  DSP: COEF 0x700-0x77F (64 x 13 bits, b15-3), MADRS 0x780-0x7BF (32), MPRO 0x800-0xBFF (128 steps x 64 bits, 4 words
+  each), TEMP 0xC00-0xDFF (128 x 24 bits, 2 words each), MEMS 0xE00-0xE7F (32 x 24), MIXS 0xE80-0xEBF (16 x 20), EFREG
+  0xEC0-0xEDF (16 x 16), 0xEE0-0xEE3 (EXTS).
+- Slot word layout (offset: fields): +00 KX(b12) KB(b11) SBCTL(b10-9) SSCTL(b8-7) LPCTL(b6-5) PCM8B(b4) SA19-16(b3-0);
+  +02 SA15-0; +04 LSA; +06 LEA; +08 D2R(15-11) D1R(10-6) HO(5) AR(4-0); +0A LS(14) KRS(13-10) DL(9-5) RR(4-0); +0C
+  SI(9) SD(8) TL(7-0); +0E MDL(15-12) MDXSL(11-6) MDYSL(5-0); +10 OCT(14-11) FNS(9-0); +12 RE(15) LFOF(14-10)
+  PLFOWS(9-8) PLFOS(7-5) ALFOWS(4-3) ALFOS(2-0); +14 ISEL(6-3) IMXL(2-0); +16 DISDL(15-13) DIPAN(12-8) EFSDL(7-5)
+  EFPAN(4-0). (Checked against the PDF page image of Fig 4.2.)
+- Common: 0x400 M4, DB, VER, MVOL; 0x402 RBL, RBP19-13 (DSP ring buffer); 0x404 MIDI flags + MIBUF; 0x406 MOBUF; 0x408
+  MSLC (monitor slot) + CA (call address); 0x412 DMEA15-1; 0x414 DMEA19-16 + DRGA11-1; 0x416 GA DI EX + DTLG11-1; 0x418
+  TACTL + TIMA; 0x41A TBCTL + TIMB; 0x41C TCCTL + TIMC; 0x41E SCIEB; 0x420 SCIPD; 0x422 SCIRE; 0x424-0x428 SCILV0-2;
+  0x42A MCIEB; 0x42C MCIPD; 0x42E MCIRE. (Checked against the PDF image of Fig 4.3. Bits: 0x400 M4 b9, DB b8, MVOL
+  b3-0 (VER b7-4 per Table 1.1); 0x402 RBL b8-7, RBP b6-0; 0x404 MOFULL b12, MOEMP b11, MIOVF b10, MIFULL b9, MIEMP b8,
+  MIBUF b7-0; 0x408 MSLC b15-11, CA b10-7; 0x40A-0x411 unused; 0x412 DMEA15-1 b15-1; 0x414 DMEA19-16 b15-12, DRGA11-1
+  b11-1; 0x416 DGATE b14, DDIR b13, DEXE b12, DTLG11-1 b11-1; 0x418/1A/1C xCTL b10-8, TIMx b7-0; interrupt registers
+  b10-0; SCILVn b7-0.)
+- Write-only bits read as 0; write 0 to read-only bits.
+- KEY_ON: set KYONB per slot (1 on, 0 off), then write 1 to KYONEX in any slot - it applies all slots' KYONB at once
+  (KEY_ON of a slot already on is ignored). No need to clear KYONEX.
+- SBCTL: b0 invert non-sign bits, b1 invert sign bit of the source data. SSCTL: 0 sound RAM data, 1 noise (from the
+  LFO noise generator; LFO params don't affect it), 2 all zeros, 3 not allowed. With LFO waveform = noise (ALFOWS or
+  PLFOWS = 3), LFORE and LFOF don't work.
+- SA: byte address (20 bits; LSB must be 0 for 16-bit PCM). LSA, LEA: sample counts from SA. PCM8B: 0 16-bit, 1
+  8-bit, two's complement. LPCTL: 0 off, 1 normal, 2 reverse, 3 alternating. Reading stops when release reaches max
+  attenuation, or (loop off) at LEA. Normal/reverse: the samples at SA+LSA and SA+LEA must be equal (copy LSA's to
+  LEA). LSA < LEA always (else undefined); alternating doesn't need equal end samples.
+- EG (0x000 loudest .. 0x3FF silent): attack (AR), decay 1 (D1R) to DL, decay 2 (D2R; 0 = sustain), release (RR) from
+  the KEY_OFF level. Rates 5 bits, 0 = no change, 0x1F = fastest. EGHOLD = 1: attack jumps to 0x000 and holds for the
+  AR time. DL = top 5 bits of the attenuation level at which decay 1 -> decay 2 (0 = loudest). KRS 0-0xE scaling, 0xF
+  = off. LPSLNK = 1: decay 1 can't start until the read address reaches the loop start (EG holds at max till then);
+  if the loop start comes first, attack ends there, and if the level then is already below DL it never goes to decay 2.
+- FM: SOUS = 64-word ring buffer of slot outputs (two generations). MDL 0-4 = none, 5..F = +-pi/16 .. +-64pi
+  (doubling; for a 1K-word wave). MDXSL/MDYSL: modulation input slot as a 6-bit two's-complement offset from this slot; 0x1C-0x3B selects
+  the newest generation, others the previous sample. STWINH = 1: don't write this slot to SOUS. The modulation
+  (average of X and Y inputs x MDL) is added to the phase -> read address. SCSP cycle = one Fs (22.68 us).
+- FM details: modulation input = (X + Y)/2 (averaging unit), scaled by MDL, added to the PG phase.
+  Slots are computed in order 0..31, one per 708 ns (1/44.1k/32), in a 7-stage pipeline (PG/PLFO; address + MD read;
+  wave read; interpolate/EG/ALFO; level x2; stack write) - a slot's output reaches SOUS 6 slot-times after it starts.
+  A connection works only if the source is already in SOUS when the carrier reads (OP2):
+  (carrier + 32 - source + A) >= 5, A = 32 for the current sample, 0 for the previous.
+  MDXSL/MDYSL from J = modulator - carrier: J >= 28 -> J (5 bits), MSB 0 newest / 1 previous; J < 0 -> 32+J, MSB 0
+  newest / 1 previous; otherwise J, MSB 1 newest / 0 previous. E.g. self-feedback: 0x20 newest, 0x00 previous (feed
+  one of each to X and Y, or it can oscillate); modulator = carrier-1: 0x1F / 0x3F; carrier-2: 0x1E / 0x3E. With one
+  modulator, set X and Y alike (averaging halves a single input). Use the same generation for different-slot inputs
+  (as older FM chips). Top slot of a stack with no feedback: MDL 0-4 (no modulation). Max 2 modulators per slot.
+- MDL maximum address shift: 5 = +-32, 6 = 64, 7 = 128, 8 = 256, 9 = 512, A = 1024 ... F = +-32768 words. For a sine of
+  1 cycle = 1024 words that is +-pi/16 (5) .. +-pi (9), +-2pi (A) .. +-64pi (F), as Table 4.15 says (pi = 512 words);
+  the pi figures hold only for 1K-word waves. Shifts over 1K words
+  are clipped (wrap to 0) - only 10 address bits; keep 3 cycles of wave (1K before SA, 1K after LEA) for FM.
+- TL: attenuation per bit 7..0 = 48, 24, 12, 6, 3, 1.5, 0.8, 0.4 dB (0xFF = -95.7 dB); bit 4 alone = half amplitude.
+  SDIR = 1: output the raw sample, bypassing EG, TL, ALFO.
+- Pitch: OCT (4-bit signed, -8..+7) shifts by octaves; FNS 10 bits within the octave: cents = 1200 log2((1024+FNS)/1024);
+  FNS = 1024 (2^(cents/1200) - 1). OCT 0 FNS 0 = the sample's own rate. Table 4.20 (C4 sample at 44.1 kHz): C4# 0x03D,
+  D4 0x07D, D4# 0x0C2, E4 0x10A, F4 0x157, F4# 0x1A8, G4 0x1FE, G4# 0x25A, A4 0x2BA, A4# 0x321, B4 0x38D; C5 = OCT 1, FNS
+  0; B3 = OCT 0xF, FNS 0x38D. (D4's note number printed 61 - is 62.)
+- LFO per slot: LFORE 1 = held in reset, 0 = run; LFOF 0x00-0x1F = 0.17 .. 172.3 Hz (table: 0.17 0.19 0.23 0.27 0.34
+  0.39 0.45 0.55 0.68 0.78 0.92 1.10 1.39 1.60 1.87 2.27 | 2.87 3.31 3.92 4.79 6.15 7.18 8.6 10.8 14.4 17.2 21.5 28.7
+  43.1 57.4 86.1 172.3). Waves 0 saw, 1 square, 2 triangle, 3 noise (AM and PM sides separate; the PM wave is the AM
+  wave with the MSB inverted). ALFOS 0-7: none, 0.4, 0.8, 1.5, 3, 6, 12, 24 dB. PLFOS 0-7: none, +-7, 13.5, 27, 55, 112,
+  230, 494 cents.
+- Mixer: direct path per slot DISDL (level, 0 = off) + DIPAN; DSP input: ISEL picks one of 16 MIXS, IMXL its level;
+  DSP outputs EFREG 0-15 and EXTS 0-1 each with an EFSDL/EFPAN - Table 4.31 (page image): the EFSDL/EFPAN byte of
+  slot n (0x100000 + n*0x20 + 0x17) is the return level/pan of EFREG n for n = 0-15, of EXTS0 for slot 16 and EXTS1
+  for slot 17 - so those bytes belong to the DSP returns, not to the slot's own sound;
+  final MVOL. If the DSP makes both dry and wet, set DISDL 0. While rewriting the DSP program its output is unstable -
+  set EFSDL 0 first.
+- Mixer levels: IMXL / DISDL / EFSDL 0 = off, 1-7 = -36, -30, -24, -18, -12, -6, 0 dB. MIXS has no
+  overflow protection: keep the sum of inputs to one MIXS at or under 0 dB (IMXL 7 = 1 source, 6 = 2, 5 = 4 ... 1 = 64).
+  Same idea for the total of direct + effect + external outputs. Pan (DIPAN, EFPAN): 0x00 or 0x10 centre; 0x01-0x0E
+  cut the left channel by 3 dB steps (-3 .. -42), 0x0F left off (sound moves right); 0x11-0x1E / 0x1F the same for the
+  right channel. Finer panning: run it through the DSP (Fig 4.55). MVOL (W) can't cure clipping - fix the send levels.
+  DAC18B: 0 for the Saturn's 16-bit DAC.
+- MSLC (W) selects a slot; CA (R) then gives its play position from SA in units of 4096 samples.
+- MEM4MB: 0 = 1 Mbit DRAM, 1 = 4 Mbit (Saturn: set 1).
+- MIDI: 31.25 kbit/s, 4-byte FIFOs each way; no MIDI circuit or connector on Saturn, so unusable. Flags: MIOVF, MIFULL,
+  MIEMP (MIDI-in interrupt when the FIFO goes non-empty, cleared when read empty); MOFULL, MOEMP (MIDI-out interrupt
+  while empty). MIBUF (R), MOBUF (W).
+- Timers A, B, C: 8-bit up-counters; xCTL 0-7 = count every 1, 2, 4 .. 128 samples (22.68 us .. 2.902 ms). Counting
+  starts when TIMx is written; interrupt when it reaches 0xFF. Text: time = (255 - TIMx) x count period; Table 4.37
+  gives 0xFE -> 1 period but 0x00 -> 256 periods (5.805 ms at 1 Fs) - one count apart from the formula. Disable the
+  interrupt of an unused timer.
+- Interrupt controller: SCIEB/SCIPD/SCIRE for the 68000, MCIEB/MCIPD/MCIRE for the main CPU (SCU "sound request";
+  also an SCU DMA start factor, so the 68000 can time big DMA transfers). Bits: 0-2 external INT0N-2N (not connected),
+  3 MIDI in, 4 SCSP DMA end, 5 CPU (manual) interrupt - write 1 to bit 5 of SCIPD (or MCIPD) to interrupt the 68000 (or
+  the main CPU), 6 timer A, 7 timer B, 8 timer C, 9 MIDI out, 10 once per sample. PD bits are read-only except bit 5;
+  RE = write 1 to clear. The main CPU's level/vector can't be set from the sound side. 68000 levels: 3-bit code split
+  over SCILV0 (bit 0), SCILV1 (bit 1), SCILV2 (bit 2), one bit per source for bits 0-6, and bit 7 shared by timer B,
+  timer C, MIDI out and 1 Fs. Example level 6 for timer A: SCILV0 b6 = 0, SCILV1 b6 = 1, SCILV2 b6 = 1; MCIEB b6 = 1
+  (0x10042A), SCIEB b6 = 1; set the timer last.
+- Typos in that section: the example writes "SCILV0" for all three level registers (0x100424/26/28 are SCILV0/1/2) and
+  gives SCIEB as byte 0x100421 / word 0x10042E (it is 0x10041E per Fig 4.3); MCIEB and MCIRE are labelled (R) in the
+  text but W in Fig 4.63.
+- SCSP DMA: only between sound RAM and the SCSP's own registers (0x100000-0x100EE3, max 0xEE4 = 3812 bytes); words;
+  addresses increment; never DMA onto the DMA registers. DGATE = 1: write zeros (clear memory/registers) instead of
+  copying. DDIR 0 = sound RAM -> registers, 1 = registers -> sound RAM. DEXE 1 starts, self-clears at the end. DMEA =
+  sound RAM word address, DRGA = register address, DTLG = word count. Slows both CPUs.
+- DSP ring buffer: RBL 0-3 = 8K, 16K, 32K, 64K words; RBP = start address bits 19-13 (per 4K words = 8 KB).
+- Chapter 5 DSP (Fig 5.1 page image): inputs MEMS 24b x 32, MIXS 20b x 16, EXTS 16b x 2 (not CPU-accessible); TEMP 24b x
+  128 (ring, pointer decrements each sample); COEF 13b x 64; MADRS 16b x 32; MPRO 128 x 64 bits; EFREG 16b x 16 out to
+  the mixer. Datapath: X_SEL (TEMP or INPUTS) x Y_SEL (COEF, Y_REG, ...) 24x13 -> 26-bit, adder with B (TEMP/SFT_REG,
+  negate/zero), SFT_REG, shifter, FRC_REG, ADRS_REG, address adder (MADRS + ADRS + MDEC_CT, + RBP) to DRAM, INP_REG/OUT_REG
+  with float conversion (NOFL). Microcode field names in the figure: IRA, IWA, IWT, TRA, TWA, TWT, BSEL, ZERO, NEGB,
+  XSEL, YSEL, YRL, CRA, SHFT0/1, FRCL, ADRL, ADRGB, MASA, NXADR, TABLE, MWT, MRD, NOFL, EWA, EWT. THE MANUAL GIVES NO
+  MICROCODE BIT LAYOUT OR TIMING - look for it in the Tool Kit CD / sound tools docs.
