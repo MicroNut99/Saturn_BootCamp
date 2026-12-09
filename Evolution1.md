@@ -70,7 +70,7 @@ docs/01 cites.
 | Work RAM | 1.5 MB (Intro to Game Dev, Apr 1994; DTS slides) | 2 MB = 16 Mbit (Overview, DTS block diagram) | 2 MB (later; README agrees) |
 | A-bus clock | 28 MHz (Intro to Game Dev) | 14 MHz (DTS Training) | open - the SCU manual gives no A-bus clock (SCU, DSP D0 bus 28 MHz, X/Y 14 MHz) |
 | VDP1 mesh | pixels where x+y even are drawn (Overview) | x+y odd (DTS slide) | even: the VDP1 manual (XLSB XOR YLSB = 0) |
-| Slave entry | SYS_SETSINT(0x164, ...) (ST-202 §4.3) | SETSINT(0x94, ...) in its own sample (§8.1) | 0x164: the System Program manual puts the slave's vector table at master VBR + 0x400, so vector 0x100 + 0x64 from the master is the slave's FRT input-capture vector |
+| Slave entry | SYS_SETSINT(0x164, ...) (ST-202 §4.3) | SETSINT(0x94, ...) in its own sample (§8.1) | **both, for different things** (corrected by the Tool Kit CD; an earlier version of this row said 0x164 only): **0x94 = the slave's start address** - SYS_SETSINT(0x94, entry) writes 0x06000250, which SBL's SPR_SLV.C calls "BOOT ROMs dispatch address" and sets before SSHON (STN-28 §4.3 says the same); **0x164 = the slave's FRT input-capture vector** (0x06000400 + 0x64*4), set from the master (STN-28 §5.1) |
 | 1st Read Address minimum | "> 60020000H + IP SIZE" (ST-040, typo) | System ID at 0x06002000 (same doc) | > 0x06002000 + IP SIZE |
 | SCU indirect DMA table | read, write, count; end flag bit 31 of the last count (SCU manual v3, Jul 1994) | count, write, read; bit 31 of the last read address; table aligned to its size (ST-210 No.25, Oct 1994) | ST-210 (later) |
 | SCU DMA status register 0x25FE007C | described in full (SCU manual v3) | "deleted" (ST-210 No.13: 0x25FE0070-7C) | don't rely on it |
@@ -176,8 +176,10 @@ says 1.5 MB work RAM - later 16 Mbit wins.)
 - Clock change: SMPC puts slave in reset; restart with SSH_ON (0x02).
 - Program sharing: either CPU runs from anywhere (except cache-as-RAM). Separate stacks (boot ROM). Globals need care.
 - Slave start: boot ROM; master sets entry SYS_SETSINT(0x164, EntryFunc) then SSH_ON. Example uses SETSINT(0x94, ...)
-  (sample code) - note discrepancy 0x164 vs 0x94 in the same doc.
-- Boot ROM init of slave: VBR = 0x06000400, SP = 0x06001000, only FRT input capture interrupt enabled (0x64, level 1).
+  (sample code) - note discrepancy 0x164 vs 0x94 in the same doc. (Resolved later: 0x94 is the start address, 0x164
+  the FRT input-capture vector - see the table.)
+- Boot ROM init of slave: VBR = 0x06000400, SP = 0x06001000, only FRT input capture interrupt enabled (0x64, level 1 as
+  printed here; level 15 in the System Program manual and in STN-28 v1.1).
   Master registers slave's vector 0x64 via 0x164.
 - Polling: disable FRT IC interrupt (TIER = 0x01), poll FTCSR bit 0x80, clear FTCSR = 0.
 - No snoop: reader does cache-through (+0x20000000) or invalidate (write 0 word at addr+0x40000000: invalidates the
@@ -1326,10 +1328,12 @@ Guide (e), SGL Tutorial (tutorial), SGL Reference (refe), Software Creation Stan
     (VBR = 0x06000400). Default entries are dummy routines (illegal instruction and address error loop forever). FRT
     input capture (vector 0x64) is the master<->slave signal, priority 15; all other on-chip interrupts priority 0
     (off). SCU vectors 0x40-0x5F fixed by hardware; slave gets only H-blank-in (0x41) and V-blank-in (0x43) on IRL2/IRL6.
-  * This settles the Dual CPU guide's 0x164 vs 0x94: SYS_SETSINT(num, hdr) writes VBR + num*4. From the master,
-    0x06000000 + 0x164*4 = 0x06000590 = 0x06000400 + 0x64*4 = the slave's FRT input-capture vector, which is how the
-    master sets the slave's entry before SSHON. 0x94 lands in the master's own table (vector 0x94) - wrong for that
-    purpose. (The manual documents num as 0..0x7F and "no range check"; 0x164 works because the tables are adjacent.)
+  * SYS_SETSINT(num, hdr) writes VBR + num*4. From the master, 0x06000000 + 0x164*4 = 0x06000590 = 0x06000400 +
+    0x64*4 = the slave's FRT input-capture vector. (The manual documents num as 0..0x7F and "no range check"; 0x164
+    works because the tables are adjacent.) **Correction (Tool Kit CD):** this pass first concluded here that 0x94 was
+    wrong. It is not: 0x06000000 + 0x94*4 = 0x06000250 is the boot ROM's slave dispatch address - the slave leaves its
+    boot-ROM dummy loop for whatever is stored there after SSHON (SBL SPR_SLV.C, STN-28 §4.3). So the entry is set
+    with 0x94 and the FRT input-capture handler with 0x164; see the table row.
   * SYS_SETSINT(num, hdr): hdr must save/restore registers and end in RTE (#pragma interrupt); hdr = 0 re-installs
     the SCU interrupt dispatcher for SCU vectors (0x40-0x4D, 0x50-0x5F) or a dummy otherwise. Master or slave (each
     VBR). SYS_SETUINT(num, fn): registers an SHC C function in the boot ROM's SCU dispatcher (saves/restores per SHC
