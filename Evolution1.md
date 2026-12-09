@@ -42,11 +42,11 @@ that, for these reasons:
 
 Read in full, every line: README.md, docs/01, and the PDFs *Saturn Introduction Manual* (ST-155), *Introduction to
 Saturn Game Development* (1994), *Saturn Overview Manual* (ST-103), *Developer Technical Support Saturn Training*
-(1994), *Disc Format Standards Specification Sheet* (ST-040), *Dual CPU User's Guide* (ST-202), *SCU Final
+(1994), *Disc Format Standards Specification Sheet* (ST-040), *SCU User's Manual* (ST-097), *Dual CPU User's Guide* (ST-202), *SCU Final
 Specifications: Precautions* (ST-210), *Developing PAL Compatible Software*.
 
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-*SCU User's Manual* (ST-097), *VDP1 User's Manual* (ST-013) and its supplement, *VDP2 User's Manual* (ST-058),
+*VDP1 User's Manual* (ST-013) and its supplement, *VDP2 User's Manual* (ST-058),
 *SCSP User's Manual* (ST-077), *SMPC User's Manual* (ST-169), `hyousi_tutorial.zip` (2,696 HTML pages: Sega's
 hardware manuals, Programmer's Guide, sound tools, SGL tutorial and reference), the Developer Tool Kit CD (SBL/SGL,
 samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes docs/01 cites.
@@ -56,10 +56,12 @@ samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes doc
 | Subject | One says | Other says | Use |
 |---|---|---|---|
 | Work RAM | 1.5 MB (Intro to Game Dev, Apr 1994; DTS slides) | 2 MB = 16 Mbit (Overview, DTS block diagram) | 2 MB (later; README agrees) |
-| A-bus clock | 28 MHz (Intro to Game Dev) | 14 MHz (DTS Training) | open - check SCU manual |
+| A-bus clock | 28 MHz (Intro to Game Dev) | 14 MHz (DTS Training) | open - the SCU manual gives no A-bus clock (SCU, DSP D0 bus 28 MHz, X/Y 14 MHz) |
 | VDP1 mesh | pixels where x+y even are drawn (Overview) | x+y odd (DTS slide) | open - check VDP1 manual |
 | Slave entry | SYS_SETSINT(0x164, ...) (ST-202 §4.3) | SETSINT(0x94, ...) in its own sample (§8.1) | open - check Programmer's Guide / boot ROM docs |
 | 1st Read Address minimum | "> 60020000H + IP SIZE" (ST-040, typo) | System ID at 0x06002000 (same doc) | > 0x06002000 + IP SIZE |
+| SCU indirect DMA table | read, write, count; end flag bit 31 of the last count (SCU manual v3, Jul 1994) | count, write, read; bit 31 of the last read address; table aligned to its size (ST-210 No.25, Oct 1994) | ST-210 (later) |
+| SCU DMA status register 0x25FE007C | described in full (SCU manual v3) | "deleted" (ST-210 No.13: 0x25FE0070-7C) | don't rely on it |
 | SCU DMA channels | "2 ch" (Overview Table 2.1) | 3 levels CPU + 1 DSP (Overview Table 3.2, DTS) | 3 levels (2 at once keep priority, ST-210 No.20) |
 | VDP1 jump mode 100b | "Jump Next" (DTS slide) | the pattern gives "Skip Next" | Skip Next |
 
@@ -384,3 +386,89 @@ TARGET BIGBOX, 2 = TARGET MODEL M, 3 = final. Tools: Hitachi C compiler/asm/link
   Track MODE1, Volume ISO9660 at 00:02:16, SystemIdentifier "SEGA SEGASATURN", copyright/abstract/bibliographic
   files required; PostGap 150 (Mode1 + CDDA) or 75 before MODE2 track (PreGap 150, Extent, FileInterleave 1 3 ...,
   PostGap 150); Track CDDA with Pause 150; LeadOut CDDA Empty 500.
+
+### SCU User's Manual ST-097-R5, third version (15 Jul 1994)
+(Versions: v1 7 Apr 1994, v2 31 May 1994, v3 15 Jul 1994. ST-210 Precautions, Oct 1994, is LATER and wins.)
+- SCU = CPU I/F + A-bus I/F + B-bus I/F + DMA controller (levels 0-2 + DSP DMA = 4 channels) + interrupt controller +
+  DSP. CPU may use the CPU bus (work area) while A/B DMA runs. DSP at half CPU clock, one step ~70 ns. CPU I/F to
+  A-bus I/F: register bus + data bus (DMA uses the data bus).
+- CPU bus: WORK RAM-H, WORK RAM-L, backup RAM, IPL ROM, SMPC. A-bus: CD, cartridge. B-bus: VDP1, VDP2, SCSP.
+- MEMORY MAP (cache addresses; +0x20000000 = cache-through):
+  0x00000000 IPL ROM 512 KB (to 0x0007FFFF; 0x00080000-0x000FFFFF not accessible)
+  0x00100000 SMPC 128 bytes (to 0x0010007F)
+  0x00180000 backup RAM 64 KB (to 0x0018FFFF)   0x00190000-0x001FFFFF external area 1
+  0x00200000 WORK RAM-L 1 MB (to 0x002FFFFF)
+  0x01000000 MINIT 4 bytes (write -> master FRT input capture)  0x01800000 SINIT 4 bytes (-> slave)
+  [ST-202 uses 0x21000000 for the slave and 0x21800000 for the master - i.e. the names MINIT/SINIT are "master writes
+  to signal the slave" etc; check: SCU map calls 0x01000000 MINIT, 0x01800000 SINIT.]
+  0x02000000 A-bus CS0 32 MB (cartridge)   0x04000000 A-bus CS1 16 MB   0x05000000 A-bus dummy 8 MB
+  0x05800000 A-bus CS2 1 MB (CD block)   0x05900000 1 MB (n/a)
+  0x05A00000 sound region ~1 MB (to 0x05B00EE3: sound RAM 512 KB + SCSP regs)
+  0x05C00000 VDP1 192 KB? (VRAM + FB: 0x05C00000-0x05CBFFFF)   0x05D00000 VDP1 registers 24 bytes (to 0x05D00017)
+  0x05E00000 VDP2 VRAM 512 KB   0x05F00000 VDP2 CRAM 4 KB   0x05F80000 VDP2 registers 288 bytes (0x120)
+  0x05FE0000 SCU registers 208 bytes (0xD0)   0x06000000 WORK RAM-H 1 MB (to 0x060FFFFF; shadows to 0x07FFFFFF)
+- Cache hit hazard: registers, I/O, DMA-written memory read via cache can return stale data -> use cache-through.
+- SCU registers (cache-through 0x25FE00xx): level 0/1/2 DMA set: +0 DxR read addr (b26-0), +4 DxW write addr,
+  +8 DxC count (L0: 20 bits, up to 1 MB; L1/L2: 12 bits, max 4 KB), +0C DxAD add value (b8 read add: 0 none, 1 +4;
+  b2-0 write add: 000 0, 001 +2, 010 +4, 011 +8, 100 +16, 101 +32, 110 +64, 111 +128; initial 0x101), +10 DxEN (b8
+  enable, b0 GO, GO only when factor = 111), +14 DxMD (b24 mode 0 direct / 1 indirect, b16 read update, b8 write
+  update, b2-0 factor; initial 7). Levels at 0x25FE0000 / 20 / 40. 0x25FE0060 DSTP force stop (debug only; DMA unusable
+  after) - ST-210 deleted it. 0x25FE007C DSTA status (b22 DSP-bus access, b21 B-bus, b20 A-bus, b17 L1 interrupted,
+  b16 L0 interrupted, b13 L2 wait, b12 L2 move, b9? L1 wait (text says b19), b8 L1 move, b5 L0 wait, b4 L0 move,
+  b1 DSP DMA wait, b0 DSP DMA move) - ST-210 says DMA status regs 70-7C deleted ("returns address/status while
+  stopped") - CONFLICT: ST-210 No.13 deletes 0x25FE0070-7C.
+  0x25FE0080 PPAF DSP program control (b26 PR pause reset, b25 EP pause, b23 T0 D0-bus DMA, b22 S, b21 Z, b20 C, b19 V
+  (cleared on read), b18 E end (cleared on read), b17 ES step, b16 EX execute (R/W), b15 LE load PC, b7-0 P program
+  addr). 0x25FE0084 PPD program RAM data (W, auto inc, not while running). 0x25FE0088 PDA data RAM address (b7-6 RAM
+  page 0-3, b5-0 addr). 0x25FE008C PDD data RAM data (R/W, auto inc). 0x25FE0090 T0C timer 0 compare (b9-0).
+  0x25FE0094 T1S timer 1 set (b8-0). 0x25FE0098 T1MD (b8 T1MD: 0 every line, 1 only line given by timer 0; b0 TENB).
+  0x25FE00A0 IMS mask (1 = masked; initial 0xBFFF; b15 A-bus, b13 sprite end, b12 DMA illegal, b11 L0 end, b10 L1,
+  b9 L2, b8 PAD, b7 SMPC, b6 sound, b5 DSP end, b4 T1, b3 T0, b2 HBI, b1 VBO, b0 VBI). 0x25FE00A4 IST (read 1 =
+  pending; write 0 clears, 1 keeps; b31-16 external 15-0) - ST-210 No.07: never write it. 0x25FE00A8 AIACK.
+  0x25FE00B0 ASR0 (CS0 high half, CS1 low half), 0x25FE00B4 ASR1 (CS2 high, dummy low). 0x25FE00B8 AREF (b4 ARFEN,
+  b3-0 refresh wait). 0x25FE00C4 RSEL (0 = 2 Mbit x2, 1 = 4 Mbit x2). 0x25FE00C8 VER (b3-0).
+- DMA: long-word through buffer; unaligned ends done in bytes. From CPU: between A-bus, B-bus and WORK RAM-H. From the
+  DSP: DSP area <-> A/B/RAM-H. Direct mode: one transfer per start. Read/write update bits: 0 = same address next
+  start, 1 = continue after. Indirect mode: DxW points at a table in work RAM; this v3 manual shows entries as read
+  addr, write addr, count with bit 31 end flag in the count word of the last entry (fig 2.8: 0x80000015). ST-210 No.25
+  (later) CHANGED it: count, write, read; bit 31 of the LAST READ ADDRESS; table aligned to its size. Indirect save/
+  update by write update bit: 0 restarts at the same table, 1 continues at the next table. Example step addresses
+  "25EF0000H" = typo for 25FE0000H. Add value 0x105: write +32 each 4 bytes? (example: patch 8 bytes in each 32-byte
+  VDP1 command over 32 commands) - B-bus write is 16-bit units, add value in 2-byte units on B-bus.
+- Interrupts (bit, factor, source, vector, level): 0 VBI VDP2 0x40 F; 1 VBO 0x41 E; 2 HBI 0x42 D; 3 timer0 SCU 0x43 C;
+  4 timer1 0x44 B; 5 DSP end 0x45 A; 6 sound request SCSP 0x46 9; 7 system manager SMPC 0x47 8; 8 PAD 0x48 8; 9 L2 DMA
+  end 0x49 6; 10 L1 DMA end 0x4A 6; 11 L0 DMA end 0x4B 5; 12 DMA illegal 0x4C 3; 13 sprite draw end VDP1 0x4D 2;
+  16-19 external 0-3 A-bus 0x50-0x53 level 7; 20-23 ext 4-7 0x54-57 level 4; 24-31 ext 8-15 0x58-5F level 1.
+- VBO clears timer 0; HBI increments it; timer 0 interrupt at compare. Timer 1 reloads from T1S at HBI, counts down
+  at ~7 MHz (1 dot), interrupt at 0; mode 0 every line, 1 only on the timer-0 line (one dot on screen).
+- DSP control: stop (b16/b17 = 0), write start address to PPAF b7-0, write program longs to PPD (auto inc); data RAM
+  same via PDA/PDD; start by writing 1 to b16 (after setting the start address, LE); stop by writing 0 to b16.
+- A-bus: spaces CS0 (cart), CS1, CS2 (CD), dummy. Per space: PRD pre-read (b31 CS0; ST-210: must be 0), WPC precharge
+  after write, RPC precharge after read (1 idle SCU clock; some devices need CS-high time), EWT external wait enable,
+  BW burst wait 0-15, NW normal wait 0-15, burst length, bus size (0 16-bit, 1 8-bit). Set once for all devices,
+  don't change excessively. ASR0 = CS0 in b31-16, CS1 in b15-0: b31 PRD, b30 WPC, b29 RPC, b28 EWT, b27-24 BW,
+  b23-20 NW, b19-18 burst length, b17? bus size (fig numbering 15 = bit 16?). Decoding Sega's cart value 0x23301FF0:
+  CS0 = 0x2330: RPC=1, BW=3, NW=3; CS1 = 0x1FF0: EWT=1, BW=15, NW=15. SAROO's 0x38803880: CS0 and CS1 both RPC=1,
+  EWT=1, BW=8, NW=8 (external wait on for CS0 - an FPGA that needs to stretch cycles; Sega's value turns EWT off for
+  CS0, which fits "cart kept bad data" on SAROO). [inference]
+- (SCU, lines 2199-5304, now read in full.) ASR bit layout confirmed by the appendix: per 16-bit half: b15 PRD, b14 WPC,
+  b13 RPC, b12 EWT, b11-8 BW, b7-4 NW, b3-2 LN (00 no burst, 01 4-address burst, 10 256-address burst, 11 no boundary),
+  b1 -, b0 SZ (0 16-bit, 1 8-bit); CS0/CS2 in b31-16, CS1/dummy in b15-0. ASR1 CS2 half has no BW/NW. So Sega's
+  0x23301FF0 = CS0 {RPC, BW 3, NW 3, no burst, 16-bit}, CS1 {EWT, BW 15, NW 15}; SAROO's 0x38803880 = CS0 and CS1 both
+  {RPC, EWT, BW 8, NW 8}. AREF 0x13 = ARFEN + refresh wait 3. DSTA bits per appendix: b22 DACSD, b21 B, b20 A, b17 D1BK,
+  b16 D0BK, b13 D2WT, b12 D2MV, b9 D1WT, b8 D1MV, b5 D0WT, b4 D0MV, b1 DDWT, b0 DDMV.
+- SCU DSP: program RAM 256 x 32; data RAM 4 banks x 64 x 32 (MD0-3, pointers CT0-3 6 bits); RX, RY (multiplier
+  inputs, 32x32 -> 48 low bits into PH:PL); ALU 32-bit normally, AD2 48-bit (ACH:ACL + PH:PL); TOP (8), LOP (12);
+  RA0 / WA0 external DMA addresses in longwords (address >> 2); D0 bus 32-bit 28 MHz (external), X/Y buses 14 MHz.
+  One instruction = ALU op + X-bus op + Y-bus op + D1-bus op in parallel (format 00 | ALU b29-26 | X b25-20 | Y b19-14
+  | D1 b13-0). ALU: NOP 0000, AND 0001, OR 0010, XOR 0011, ADD 0100, SUB 0101, AD2 0110, SR 1000, RR 1001, SL 1010,
+  RL 1011, RL8 1111. X: MOV [s],X; MOV MUL,P; MOV [s],P (sign-extends to PH). Y: MOV [s],Y; CLR A; MOV ALU,A;
+  MOV [s],A. D1: MOV SImm(8-bit signed),[d]; MOV [s],[d] (s = M0-3, MC0-3 (post-inc), ALL, ALH). Destinations: MC0-3,
+  RX, PL, RA0, WA0, LOP, TOP, CT0-3. MVI Imm(25-bit signed),[d] (10 | dest b29-26 | 0 | imm); conditional MVI (19-bit
+  imm; conditions Z, NZ, S, NS, C, NC, T0, NT0, ZS, NZS); MVI to PC also saves PC in TOP (subroutine; the next
+  instruction runs twice: before and after). DMA (1100): D0 -> RAM / RAM -> D0, count SImm or from data RAM, add
+  0/1/2/4/8/16/32/64 (A-bus: only 0/1, 32-bit writes; B-bus: all, 16-bit writes), DMAH keeps RA0/WA0/TN0 (hold), dest
+  PRG = program RAM (load programs by DMA). T0 flag set while DSP DMA runs. JMP (1101) with the same conditions; jumps
+  execute the prefetched next instruction. BTM (1110 0): if LOP != 0 PC = TOP, LOP--. LPS (1110 1): repeat next
+  instruction LOP+1 times. END (1111 0) clears EX; ENDI (1111 1) also sets E (DSP end interrupt). DMA continues past
+  END until complete. Loading by DSP: MVI addr,RA0; DMA D0,PRG,n; MVI start,PC.
