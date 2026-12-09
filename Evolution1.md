@@ -63,12 +63,13 @@ The Developer Tool Kit CD is being read now (its section at the end says how and
 notes, the online manual 2.50's change history (errata against the English set), all 52 Developer's Information
 notes (STN-1..52), the whole FAQ (Ver. 1.03, all eleven sections), Software Creation Standard 3.00 with its three
 volumes, the Tone Editor manual, the sound manuals (driver 2.20 guide, know-how, tool manuals), XBLD, ADDCDW, the MPEG library, the
-Cinepak manual and the Graphic Tools Guide.
+Cinepak manual, the Graphic Tools Guide, and every TXT manual, readme and release note on the CD (SBL's per-library
+manuals, the sample manuals, the SGL DOC folder including MEMORY.TXT, the tool notes). The SGL text reference and the
+XBLD/ADDCDW text manuals were compared by script with the online pages and every difference read.
 
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-the rest of the Tool Kit CD (the TXT manuals and readmes, a machine comparison of the hardware, Programmer's Guide
-and SGL pages against the English set, and the SBL/SGL headers and source),
-and the R-Type Leo Saturn notes docs/01 cites.
+the rest of the Tool Kit CD (a machine comparison of the online hardware, Programmer's Guide and SGL pages against the
+English set, and the SBL/SGL headers and library source), and the R-Type Leo Saturn notes docs/01 cites.
 
 ## Where the documents disagree (so far)
 
@@ -95,12 +96,13 @@ and the R-Type Leo Saturn notes docs/01 cites.
 | SMPC SR during INTBACK | b7 0, b6 1, b5 PDE, b4 RESB (SMPC manual ch 2) | b7 1, b6 PDL, b5 NPE, b4 RESB, b3-0 port modes (ch 3) | ch 3 (peripheral-control detail) - check |
 | SMPC quiet time after V-BLANK-IN | "300 ms" (one sentence, 2.2) | 300 us (everywhere else) | 300 us |
 | INTBACK issue point | VBI + 300 us .. V-BLANK-OUT (SMPC manual) | from the V-BLANK-OUT interrupt (docs/01, SBL manper.txt) | docs/01 - proven on the console |
-| STACK-S default | 0x06000D00-0x06000FFF (ST-040, May 1995) | 0x06000E00-0x06000FFF (HTML Disc format standard, 1996 set; Tool Kit FAQ) | 0x06000E00 (two later sources agree); still set STACK-S explicitly |
-| STACK-M/S ranges, 1st Read Address range | not given / RAM-H only (ST-040) | STACK-M 0x0600B000-0x06100000, STACK-S 0x0600A200-0x06100000; 1st Read may also be RAM-L 0x00200000-0x00300000 (HTML) | HTML adds; ST-040 doesn't forbid |
+| STACK-S default | 0x06000D00-0x06000FFF (ST-040, May 1995) | 0x06000E00-0x06000FFF (HTML Disc format standard, 1996 set; Tool Kit FAQ) | 0x06000E00 (two later sources agree, and MANSYS: slave stack 0x06000E00-0x06000FFF, master 0x06001000-0x06001FFF); still set STACK-S explicitly. SGL's MEMORY.TXT draws the slave stack at 0x06000800-0x06000FFF and SGL's default SlaveStack ends at 0x06001E00, inside the boot ROM's master stack - safe only because SGL moves the master stack to 0x060FFC00 |
+| Low Work RAM-H system area | 0x06000000-0x06000DFF vectors and resident routines, unusable by games (MANSYS, FLD 1.22) | "Boot ROM BIOS functions" 0x06000000-0x060007FF (SGL MEMORY.TXT diagram) | 0x06000DFF (the system library's own manual) |
+| STACK-M/S ranges, 1st Read Address range | not given / RAM-H only (ST-040) | STACK-M 0x0600B000-0x06100000, STACK-S 0x0600A200-0x06100000; 1st Read may also be RAM-L 0x00200000-0x00300000 (HTML) | HTML adds; ST-040 doesn't forbid. MANSYS and sample IP 1.31 agree: RAM-L 0x00200000-0x002FFFFC, RAM-H 0x06002000 + IP size .. 0x060FEFFC (0x060FF000 up is used while loading) |
 | Area codes | eight types; order of symbols and codes need not match (ST-040) | four types (J, T, U, E); keep the same order (HTML c03); "as of 4 Apr 1995" B, K, A, L abolished (Software Creation Standard 2.00) | J/T/U/E only, in the same order |
 | Korea's area codes | UT (Software Creation Standard 2.00) | JT (Standard 3.00, table of 20 Dec 1996) | JT (later) |
 | Writing back the boot ROM's audio/language settings | never (Standard 2.00) | write back what the player deliberately changes in options; never an automatic change (Standard 3.00) | 3.00 (later) |
-| GFS file attribute bits | FORM1 0x80 (Programmer's Guide c05, App. C) | DIR is also 0x80 in the same list | **settled by SBL 6.21 `SEGA_GFS.H`: DIR 0x80, CDDA 0x40, INTLV 0x20, FORM2 0x10, FORM1 0x08, END_TBL 0x01** |
+| GFS file attribute bits | FORM1 0x80 (Programmer's Guide c05, App. C) | DIR is also 0x80 in the same list | **settled by SBL 6.21 `SEGA_GFS.H`: DIR 0x80, CDDA 0x40, INTLV 0x20, FORM2 0x10, FORM1 0x08, END_TBL 0x01**; the GFS manual's own errata table (SEGALIB/MAN) also corrects FORM1 to 0x08 |
 | SBL frame-change "no erase" bit | b14 (SPR_2FrameChgIntr) | b15 (SCL_SetFrameInterval) | **b15**: in SBL 6.21 source SPR_2FrameChgIntr passes its value straight to SCL_SetFrameInterval, which tests `count & 0x8000`; the source comment says b15 too |
 | Sound driver ranges | song 0-255, priority 0-7 (SND library, c07) | song 0-127, priority 0-31 "undecided" (driver manual, c08) | the driver manual (it is what parses the command) |
 | YAMAHA 3D sound height | 0 above, 32 front, 64 below, 96 behind (c08 4.2.1; driver 2.20 guide section 2; know-how CC83) | 0 below, 32 eye level, 64 above (c08 6.9.2; driver 2.20 guide command 11h) | open - every edition contradicts itself; measure with that DSP program |
@@ -120,7 +122,15 @@ and the R-Type Leo Saturn notes docs/01 cites.
 | SMF tracks | 16 + tempo (FAQ, know-how) | 32 including tempo (sequence error list) | 32 is the converter's limit; the driver plays MIDI channels 1-16, so 16 is the usable limit |
 | VDP2 2-word pattern name, flip bits | HF bit 15, VF bit 14 of the first word (Graphic Tools Guide, SEGA2D format) | VF bit 15, HF bit 14 (VDP2 manual) | VDP2 manual |
 | SCSP master register for CD-DA / MPEG audio | `0x25B00400 = 0x000F` (MPEG library appendix) | MEM4MB must be 1 (STN-51); driver start-up writes byte 02h there (driver 2.20 guide) | keep MEM4MB = 1 (0x020F) |
-| CD-DA / MPEG audio EFSDL | 7 (MPEG library appendix example) | 110b = 6, i.e. 6 dB below maximum (STN-29, which the appendix cites) | 6 |
+| CD-DA / MPEG audio EFSDL | 7 (MPEG library appendix example) | 110b = 6, i.e. 6 dB below maximum (STN-29, which the appendix cites) | 6 (Sega's own VCD sample 2.01 replaced its direct SCSP writes, including 0x25B00400 = 0x000F, with SND_SetCdDaLev(6, 6) - this also supports the MEM4MB row) |
+| SH-2 clock | 28.6 / 26.8 MHz (README) | NTSC 28.64 / 26.84 MHz, PAL 28.44 / 26.66 MHz (SGL INIT.TXT) | the README's values are NTSC; a PAL console runs about 0.7 % slower |
+| Backup library work area | 8192 bytes (BUP manual) | 8312 bytes = Uint32[2078] (BUP 1.25 notes), plus 16 KB where the boot-ROM routines are unpacked | 8312; keep both areas global for as long as backup is used |
+| Sound map change, load flag | "the MSB of the 4th byte" of each map entry (SGL HOSOKU) | MSB of byte offset 4, the 5th byte (MAPCHG readme; slSndMapChange's struct {ID, ST_Addr[3], LdFlag, ...}) | offset 4 (the struct) |
+| SGL PCM struct | {mode, channel, level, pan, pitch, eflevelR/efselectR, eflevelL/efselectL} (SGL SOUND.TXT) | 3.20 added totalLevel; old structs must append 0 (SGL 3.20 release notes) | append totalLevel with SGL 3.20 |
+| SGL window Z limit (slWindow) | 0x7FFF (to 3.03) | 0x1FFF (3.04), 0x3FFF (3.20) | the linked version's; 0x3FFF for 3.20 |
+| SGL default work-area layout | MAX_POLYGONS 1700, Zbuffer 0x060C4FF8, CLOfstBuf 0x060ECDC8 (MEMORY.TXT list); sizes 0x5400/0xFC00 that are 1786 polygons | MaxPolygons 1786, CLOfstBuf 0x060C5400, Zbuffer 0x060C5800, SpriteBuf 0x060C6000 (same file, customisation example); diagram CLOfstBuf 0x060ED408; workarea.c computes a fourth | take it from the workarea.c of the linked SGL; none of the printed tables |
+| SGL Gouraud table in VDP1 VRAM | 0x25C7FF00 (MEMORY.TXT text) | 0x25C7FEF8 (same file's diagram) | 0x25C7FEF8 = 0x25C80000 - 0x108 |
+| CPU-DMA channels under SGL | ch1 reserved by SGL for sound transfers; apps use ch0 or slDMACopy (SGL 2.0 notes) | ch0 = sound transfers + slDMACopy, ch1 = V-blank scroll transfer, reserved (SGL_FAQ); SBL PCM 1.26 also takes ch1 | treat both channels as SGL's while SGL runs; copy with slDMACopy |
 
 ## Notes, by source
 
@@ -2055,3 +2065,99 @@ converts its own art into Sega's layouts or reads data made with these tools.
 Why this part matters to the next project: a port that draws with VDP1 and VDP2 must produce exactly these layouts.
 Sega's own tools show the conventions SBL and SGL expect, such as vertex order, the size word and the pattern-name
 bits. The one place this guide disagrees with the VDP2 manual is now written down.
+
+**Part 7 - the TXT manuals, readmes and release notes, read in full; the SGL text reference and the CD tool manuals
+machine-compared with the online pages.** These are the plain-text files beside the libraries and samples: the CD's
+own notes, the SBL 6.20/6.21 and SGL 1.0-3.20 release notes, the sound driver history, SEGALIB/MAN (one manual per SBL
+library, plus CAUTION.TXT), the SEGASMP sample manuals, the SGL DOC folder (SYSTEM, MEMORY, HOSOKU, SGL_FAQ, SOUND,
+SND_SEQ, SMPC_COM, WORKAREA, the function reference), the tool notes (GCC-SH, DSPASM, DSPSIM, TOCCHK, MFCAT, SCRGEN,
+VCD) and the sample readmes. The SGL function reference in text (28 files) was compared token by token with the
+online 2.50 reference: it is the same text, with two typos. MEMORY.TXT is not in the online set at all. XBLD's and
+ADDCDW's text manuals were compared the same way (results below). The method: small scripts list every hex number,
+name and option in one copy that is missing from the other, and every flagged line was then read.
+
+* **Rules for any SH-2 code on this machine (CAUTION.TXT, SYS 2.50, SGL 3.10/3.20 notes).**
+  * The SH-2's divide unit gives a wrong result when an interrupt handler also divides between the start and the
+    read. Sega rebuilt almost every library to divide in software (SHC `-div=cpu`). Our own code must not use the
+    divide unit in both main code and interrupt handlers.
+  * Every Sega library is built `-macsave=0`: MACH/MACL are not kept across calls. Interrupt handlers registered with
+    the boot ROM's SETUINT did not save MAC before SYS 2.50; from 2.50 SYS_SETUINT is SYS_SetUintMacSave. SGL 3.10+
+    must link `-lsgl ... -lint -lsys`.
+  * The master's SR interrupt mask may only be 0 or 15 with SETUINT handlers. The SCU interrupt status register must
+    never be written: SYS_CHGSCUIM and INT_SetMsk can cancel an interrupt that arrives in the same clock, so use the
+    `_NR` calls (SGL 3.20 bans SYS_CHGSCUIM outright). SCU version register 0x25FE00C4 reads 1-4 for SCU 1.5-2.2.
+  * Reading the SCU DSP control port (0x25FE0080) clears its overflow and end flags. Read it in one place only, and
+    poll bit 16 (EXEC) for completion.
+* **The boot ROM interface (SYS 2.50, MANSYS; the library itself is closed source).**
+  * Calls go through pointers in low Work RAM-H: SYS_CHGSYSCK [0x06000320] (R4 0 = 26 MHz 320/640, 1 = 28 MHz
+    352/704), SYS_GETSYSCK [0x06000324], SYS_CHGUIPR [0x06000280] (a 32-longword table: high word = SR on entry, low
+    word ORed into the SCU mask), SYS_EXECDMP [0x0600026C]. SYS_PCLRMEM is 8 bytes at 0x06000210 cleared only at
+    power-on.
+  * SETSINT vector 0x94 is where the slave starts after SSHON; 0x100-0x17F are the slave's vectors 0x00-0x7F, set from
+    the master. Slave H-blank-in is IRL2 (vector 0x41) and V-blank-in IRL6 (vector 0x43), both level-triggered.
+  * A clock change resets the SCU, VDP1, VDP2 and SCSI, stops the slave and the SCSP, destroys Work RAM-L, leaves the
+    master in post-NMI state with its FRT and SCI to set up again, and takes about 130 ms. Work RAM-H and VRAM keep
+    their contents (HOSOKU); all VDP registers and sound RAM must be reloaded. An extended RAM cart (ID byte at
+    0x24FFFFFF: 0x5A = 1 MB, 0x5C = 4 MB) must be initialised again after it.
+  * Low Work RAM-H: 0x06000000-0x06000DFF vectors and resident routines, 0x06000E00-0x06000FFF slave stack,
+    0x06001000-0x06001FFF master stack, 0x06002000 the IP. The IP is System ID 0x100 + security code 0xD00 + area
+    codes + sys_init.obj 0x80 + the application initial program. The 1st Read loads to 0x00200000-0x002FFFFC or
+    0x06002000 + IP size up to 0x060FEFFC; 0x060FF000 up is used while loading.
+  * Sega's sample IP 1.31 can refuse to boot when a self-booting cartridge carries "SEGA SEGASATURN " at 0x02000000
+    (aimed at region-unlock adapters).
+* **CD rules (CDC 1.22, GFS 2.14, STM 2.12, BPL 1.02, TOCCHK 1.05, MANWRN, readmes).**
+  * No CD library call while an SCU-DMA runs; never SCU-DMA from the CD buffer in indirect mode; the CD buffer holds
+    at most 200 sectors.
+  * GFS_Init sets ECC 5, retry 15, standby 180 s. A tray change is HIRQREQ DCHG (bit 5); a product leaves clearing it
+    to the boot ROM. Read status with CDC_GetPeriStat, not CDC_GetCurStat (that one sends a command).
+  * Files are laid out in script order, not name order: put files that are read alternately next to each other, and
+    issue the next read only in PAUSE or STANDBY.
+  * TOCCHK's rules for a Saturn disc: every track at least 4 s, the first track 01/01 at 00:02:00, the last track
+    CD-DA, the disc no longer than 63:04:00, a 2 s post-gap (PostGap 150) before an audio track. The warning file
+    SEGA_WRN.ROM goes first in track 1 right after EndVolume, and the disc needs at least one CD-DA track.
+* **Sound (SND 1.31, MAPCHG, SMPC_COM, SOUND, SND_SEQ, MANSND).**
+  * A map change: stop all sequences, transfer the data, slWaitSound(slSndMapChange(n)), then set the load flag of
+    every entry in the driver's current map at 0x25A00500 (8-byte entries, flag at offset 4), then the effect, then
+    always the mixer. Forget the flags and nothing plays.
+  * Never leave the 68000 stopped with no SH-2 access to sound RAM for 0.5 s or more; after SNDON leave the SCSP alone
+    for 30 us. The driver ignores sequence priority; driver 2.x volume is 0-255 with 128 = unity; driver error codes
+    133-138 name missing banks, tones and unsupported play modes.
+* **SGL internals (SYSTEM, MEMORY, HOSOKU, SGL_FAQ, INIT).**
+  * System variables at 0x060FFC00 (GBR points there); +0xC0 is a shadow of the VDP2 registers (VDP2_TVMD at
+    0x060FFCC0), the only way to read them back.
+  * SGL's resources: SCU-DMA ch1 sprites/polygons every frame, ch2 PCM and blanking transfers; CPU-DMA both channels
+    (see the table); the FRT at /128 times the 300 us no-SMPC window after V-blank-in, so its divider must not change.
+  * The slave waits on its FRT input capture; writing -1 to 0x21000000 fires it. Never call the peripheral library
+    from the slave.
+  * Zero `.bss` and the system-variable area yourself: cinit.c up to 3.01 cleared nothing (`*dst = 0` without `++`).
+    slDispSprite at scale 1.0 draws one dot too large; use ORIGINAL (0.99999).
+  * MEMORY.TXT maps SGL's Work RAM-H use (0x060C0000-0x060FFFFF: sort list, Z buffers, double sprite buffer, vertex
+    buffer, light table, slave command buffer, transfer list, stack, system variables), VDP1 VRAM (commands from
+    0x25C00000, Gouraud table at 0x25C7FEF8, the rest free) and the VDP2 VRAM split after slInitSystem. Its own numbers
+    do not agree with each other (see the table), so a port must take the layout from the workarea.c of the SGL
+    version it links. Its rules for a custom layout: SortList and TransList are SCU indirect tables, aligned to the
+    power of two above their size; CommandBuf about calls x 80 + 0x100; MaxPolygons/MaxVertices count entries, not what
+    is shown.
+* **Peripherals (PER 1.11, MANPERLB).** IDs: digital 0x02-0x0F, analog 0x12-0x1F, pointing 0x22-0x2F, keyboard
+  0x33-0x3F, Mega Drive 0xE1/0xE2/0xE3 (the library rewrites the Shuttle Mouse's 0xE3 to 0x23). Trust only data within
+  the multitap's connector count: unconnected data is not cleared. Heavy V-blank work makes multitap devices read
+  "unconnected". The Virtua Gun is not read by INTBACK: its trigger comes from SMPC direct mode and its position from
+  the VDP2 HV counter.
+* **What the comparisons found.**
+  * The SGL text reference equals the online one (typos only: "any" in slSpriteWinMode, "slChslCharNbg0" in
+    slCharRbg0).
+  * XBLD's text manual and the online one both say 1.83 but are different edits. Only the online one has `#if/#else/
+    #endif`, the Attributes syntax and SameName/EscapeSequences in the no-on-the-fly list. Only the text one says a
+    directory's date defaults to RecordingDate, else VolumeModificationDate, else build time (so
+    VolumeModificationDate gives every directory, root included, one date). Their notes on subheader files in direct
+    DOS access differ; both send you to `-vcd`.
+  * ADDCDW's two copies match; the text one adds release dates.
+* **Licence.** readme1.txt gives a use right for developing Saturn software only. The source of the program libraries
+  and the samples may be copied, modified and adapted; the documents, binaries and data may not be passed on. That is
+  the line for what this public repository may carry.
+
+Why this part matters to the next project: these files are where Sega wrote down what its libraries do to the
+machine - which DMA channels, timers and interrupt levels they take, what a clock change destroys, which register reads
+clear flags - and the rules it learned from broken games. A port that mixes its own code with SBL or SGL, or replaces
+them, collides with exactly these resources. The low-RAM map, the 1st Read range and the TOC rules are the boot and
+disc contract the owner's `.cue/.bin` builder has to meet.
