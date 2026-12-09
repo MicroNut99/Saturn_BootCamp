@@ -59,20 +59,30 @@ three separate volumes, the Sound Tool Guide, the Authoring Tool Guide, the SGL 
 The HTML set's figures and tables are GIFs; where a page's facts live only in an image (SGL memory maps, the
 ATTRIBUTE value tables, the SCSP formula) this reading did not see them - a later reading should.
 
-The Developer Tool Kit CD is being read now (its section at the end says how and how far). Done so far: its release
-notes, the online manual 2.50's change history (errata against the English set), all 52 Developer's Information
-notes (STN-1..52), the whole FAQ (Ver. 1.03, all eleven sections), Software Creation Standard 3.00 with its three
-volumes, the Tone Editor manual, the sound manuals (driver 2.20 guide, know-how, tool manuals), XBLD, ADDCDW, the MPEG library, the
-Cinepak manual, the Graphic Tools Guide, and every TXT manual, readme and release note on the CD (SBL's per-library
-manuals, the sample manuals, the SGL DOC folder including MEMORY.TXT, the tool notes). The SGL text reference and the
-XBLD/ADDCDW text manuals were compared by script with the online pages and every difference read. The online hardware,
-Programmer's Guide and SGL pages were compared by script with the English set; every flagged page, the new VDP2
-section 15.4, the rewritten SCSP chapter 1 and the online-only CD Communication I/F MPEG part were read (Part 8).
+The Developer Tool Kit CD has been read (its section at the end says how). That covers:
+* its release notes, the online manual 2.50's change history (errata against the English set) and all 52 Developer's
+  Information notes (STN-1..52);
+* the whole FAQ (Ver. 1.03, all eleven sections), and Software Creation Standard 3.00 with its three volumes;
+* the Tone Editor manual and the sound manuals (driver 2.20 guide, know-how, tool manuals);
+* XBLD, ADDCDW, the MPEG library, the Cinepak manual and the Graphic Tools Guide;
+* every TXT manual, readme and release note on the CD: SBL's per-library manuals, the sample manuals, the SGL DOC folder
+  including MEMORY.TXT, and the tool notes.
 
-Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-the rest of the Tool Kit CD (a line-by-line reading of the SBL library and sample source; Part 9 checked all of it by
-machine and read what the checks flagged), and the R-Type Leo
-Saturn notes docs/01 cites.
+Some of it was checked by script, and every difference or flag was read:
+* the SGL text reference and the XBLD/ADDCDW text manuals, against the online pages;
+* the online hardware, Programmer's Guide and SGL pages, against the English set. The new VDP2 section 15.4, the
+  rewritten SCSP chapter 1 and the online-only CD Communication I/F MPEG part were read in full (Part 8);
+* the 885 source and header files. The closed CD library was disassembled (Part 9).
+
+The R-Type Leo Saturn notes docs/01 cites have been read too (their section follows the Tool Kit CD's).
+
+**What this reading did not do**, so the next one can:
+* read the SBL library and sample source line by line (Part 9 checked it by machine and read only what the checks
+  flagged);
+* look at the figure-only pages of the PDFs other than the SCSP and VDP2 ones as images;
+* look at the GIF figures of the HTML sets (the online 2.50 set's too);
+* open the Macintosh (HFS) half of the Tool Kit CD;
+* find the bit layout of an SCSP DSP step, which none of the text, source or online manuals holds.
 
 ## Where the documents disagree (so far)
 
@@ -2274,3 +2284,50 @@ The SBL library and sample code has not been read line by line; the next reading
 Why this part matters to the next project: a Saturn port that doesn't link Sega's closed libraries has to do what
 they do. The CD block registers and command protocol, the boot ROM's service pointers and the IP's start-up work are
 that work. Until this part they were only in binaries and sample code.
+
+### R-Type Leo Saturn's notes (MicroNut99/SegaSaturn-RType-Leo, the 20 notes docs/01 cites, README, CLAUDE.md)
+
+Read in full: notes 01, 07-10, 21, 29, 32-36, 38-40, 45, 46 and 50-52, with the README and the CLAUDE.md. docs/01 and
+the "Console rules" section above already hold most of their rules. These notes add the measurements behind them, and
+some places where they meet the manuals:
+
+* **The clock, measured.** The FRT at clock/128 gave 209,954 ticks a second in the 320-pixel modes. That is 26.874 MHz,
+  the online Overview manual's 26.8741 MHz (Part 8), measured on a console.
+  * At /32 the 16-bit FRT wraps every 2,097,152 cycles, which is shorter than a busy frame took. Count at /128.
+* **The memory test behind the console model.** One loop turn cost, in cycles:
+
+  | | cache miss | cache hit | 16-bit write |
+  |---|---|---|---|
+  | RAM-H | 13.10 | 9.13 | 9.02 |
+  | RAM-L | 62.84 | 9.90 | 9.21 |
+  | 4 MB cart | 110.08 | 10.67 | 9.15 |
+
+  * With these region times, Ymir comes within 5-14 % of the console: `YMIR_T="6000000-7ffffff:9:1,200000-3fffff:59:1,2000000-4ffffff:106:1"`
+    plus `ymir_fetch.patch`. Ymir does not model the two CPUs waiting for the bus (ST-202), which is part of the gap.
+  * Moving code out of RAM-H always cost more than moving data out.
+* **The cart's changed bits.** Every changed bit was bit 4 of a 16-bit word. The changed blocks sat at the same offset
+  128 KB and 1 MB apart: one address seen through three address lines, in code and graphics alike. That looks like a
+  write nobody asked for, which fits Sega's FAQ rule against overlapping CD and cart reads.
+  * The A-bus lock and keeping code out of the cart made the game run through.
+  * Graphics blocks still changed slowly in play.
+  * A failing cart read ID 0xFF; test it before trusting it.
+* **VDP1 shows a list the frame after it is written.** Hold the VDP2 half of a picture one blank, or the sprites lag the
+  layers.
+* **On the console the upload took twice the model's time** and ran past the blank on most pictures.
+* **A stuck master can be caught.** Trap the CPU exceptions on both CPUs. If there is no exception and no blank, the
+  slave asks the SMPC for an NMI of the master (NMIREQ).
+* **The SCSP sample clock can be checked from the SH-2.** Timer A's overflow sets MCIPD bit 6 even when its interrupt is
+  masked; time it against the FRT. The notes left open whether a period is 255 or 256 counts. Sega's driver source
+  (Part 9) uses 255 - TIM.
+* **SAROO's details.**
+  * Its program at 0x02000000 replaces the BIOS backup library, so the backup pointer at 0x06000358 then points into
+    0x02xxxxxx. That is the pointer SEGA_BUP.H calls the library address (Part 9).
+  * It finds the games it patches by product number, so a blank product number gets no patch.
+* **Method.**
+  * Compare a capture's sound by spectrum with the emulator's before searching the code.
+  * Match a capture frame by frame against MAME before calling anything a fault: the board has flickers of its own.
+  * Test scripts must cover the attract mode and both start frames, because a scene can have a second form.
+
+Why this matters to the next project: these notes are the only measurements of this kit's console, an ODE plus the
+4 MB cart, against Sega's documents. The manuals give rules. These notes show what breaking a rule looks like on the
+screen, and what it costs in cycles.
