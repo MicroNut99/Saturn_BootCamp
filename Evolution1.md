@@ -61,10 +61,12 @@ ATTRIBUTE value tables, the SCSP formula) this reading did not see them - a late
 
 The Developer Tool Kit CD is being read now (its section at the end says how and how far). Done so far: its release
 notes, the online manual 2.50's change history (errata against the English set), all 52 Developer's Information
-notes (STN-1..52) and the whole FAQ (Ver. 1.03, all eleven sections).
+notes (STN-1..52), the whole FAQ (Ver. 1.03, all eleven sections), Software Creation Standard 3.00 with its three
+volumes, and the Tone Editor manual.
 
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-the rest of the Tool Kit CD (Software Creation Standard 3.00, tool guides, the TXT manuals, SBL/SGL source),
+the rest of the Tool Kit CD (the sound, graphics and movie tool guides, the new Programmer's Guide parts, the TXT
+manuals, SBL/SGL source),
 and the R-Type Leo Saturn notes docs/01 cites.
 
 ## Where the documents disagree (so far)
@@ -95,6 +97,8 @@ and the R-Type Leo Saturn notes docs/01 cites.
 | STACK-S default | 0x06000D00-0x06000FFF (ST-040, May 1995) | 0x06000E00-0x06000FFF (HTML Disc format standard, 1996 set; Tool Kit FAQ) | 0x06000E00 (two later sources agree); still set STACK-S explicitly |
 | STACK-M/S ranges, 1st Read Address range | not given / RAM-H only (ST-040) | STACK-M 0x0600B000-0x06100000, STACK-S 0x0600A200-0x06100000; 1st Read may also be RAM-L 0x00200000-0x00300000 (HTML) | HTML adds; ST-040 doesn't forbid |
 | Area codes | eight types; order of symbols and codes need not match (ST-040) | four types (J, T, U, E); keep the same order (HTML c03); "as of 4 Apr 1995" B, K, A, L abolished (Software Creation Standard 2.00) | J/T/U/E only, in the same order |
+| Korea's area codes | UT (Software Creation Standard 2.00) | JT (Standard 3.00, table of 20 Dec 1996) | JT (later) |
+| Writing back the boot ROM's audio/language settings | never (Standard 2.00) | write back what the player deliberately changes in options; never an automatic change (Standard 3.00) | 3.00 (later) |
 | GFS file attribute bits | FORM1 0x80 (Programmer's Guide c05, App. C) | DIR is also 0x80 in the same list | a typo; FORM1 is presumably 0x08 - read it from SBL's `sega_gfs.h` |
 | SBL frame-change "no erase" bit | b14 (SPR_2FrameChgIntr) | b15 (SCL_SetFrameInterval) | open - check SBL source |
 | Sound driver ranges | song 0-255, priority 0-7 (SND library, c07) | song 0-127, priority 0-31 "undecided" (driver manual, c08) | the driver manual (it is what parses the command) |
@@ -1847,3 +1851,70 @@ Why this part matters to the next project: the FAQ is where Sega answered the qu
 may load, which vectors are free, how fast each copy path is, why a multitap goes dead, how a CD-DA track must be laid
 out. Several answers (VDP1 VRAM writes only in the blank, no code in the cart, retry then the multiplayer) are rules
 docs/01 learned on the console.
+
+**Part 3 - Software Creation Standard 3.00 and the Tone Editor manual, read in full.** Standard 3.00 comes in a
+licensee version (31 Jan 1997) and a Sega-brand version (19 Mar 1997), with three common volumes: backup,
+input peripherals and multi-disc. Part 1 above has the English 2.00. The page filed on the CD as the Standard's `soft/hon` is in
+fact a byte-identical copy of the Tone Editor manual (`sndt/tool/tone/hon`), so it is noted here too.
+
+* **Changes from 2.00 that a disc here must follow.**
+  * **Area codes (table dated 20 Dec 1996).** The codes are J (Japan), T (Taiwan, Philippines, Korea), U (North America
+    and Brazil) and E (PAL). **Korea is now JT; 2.00 said UT.** B, K, A and L are abolished.
+  * **Stereo/mono and language default to the boot ROM's settings.** When the player deliberately changes one in the
+    game's options, the game writes it back to the boot ROM. A change the game makes on its own must not be written
+    back. 2.00 said never to rewrite the boot ROM's settings.
+    * The language is written back only if the game and the boot ROM both have both languages.
+    * The fallback order is English, German, French, Spanish, Italian, Japanese.
+  * Setting the internal clock is forbidden, except in PLGS games (modelled on Christmas NiGHTS).
+  * Peripherals are now in three classes:
+    * **Must work:** Control Pad, Virtua Stick, Multi Controller in digital mode.
+    * **Provisional:** the Multi Terminal. A 1-2 player game reads only its terminal 1.
+    * **Unsupported:** mouse, mission stick and racing controller count as not connected, unless the game supports
+      them fully.
+* **Unchanged rules, now spelt out.**
+  * The sequence is licence logo, own logo, title, demo, start/option menu.
+    * The title shows [PRESS START BUTTON] and the copyright at the bottom, and responds only to Start.
+    * The demo lasts about 30 s and has sound.
+  * The A+B+C+Start soft reset works from every used port. In the game it goes to the title; in the title loop, to the
+    multiplayer.
+  * Opening the CD door goes to the multiplayer at once.
+  * Pause is on Start and shows [PAUSE]. X+Y+Z hides the pause text. The sound stops during the pause and the BGM
+    resumes where it stopped.
+  * Important information stays inside the safe area (2 cells from the left and right edges, 1 cell from the top and
+    bottom).
+  * The lives shown don't count the one in play.
+  * **At least one audio track of 4 s or more follows the data track.**
+* **The backup volume.** Always go through the BACKUPRAM BIOS, and format only with SEGASATURN_BACKUP_FORMAT.
+  * Record names are 11 characters long: an 8-character prefix plus "_01" to "_99", digits, capitals and '_' only, not
+    starting with a digit. Sega assigns the names.
+  * A record holds at most 256 KB, because the boot ROM can't copy anything larger. The comment is 10 ASCII characters
+    or fewer. The timestamp is mandatory.
+  * **Every save must be storable in both the internal RAM and the cartridge.**
+  * The volume gives the banned words ("file", "format", "error", "broken") and the recommended wording of six warning
+    messages.
+* **Peripherals and multi-disc volumes.**
+  * With a Multi Terminal on either port, players are numbered from the left and never reversed.
+  * The volume gives the rules for pulling out, reinserting and swapping devices during play, the mouse defaults and
+    the racing controller defaults.
+  * In a multi-disc game, every disc boots through the multiplayer (the security check). State passes between discs
+    only through backup RAM. A recommended "transition data" record skips disc 2's title.
+* **The tone bank format (Tone Editor manual, appendix 3).** This is the binary the sound driver loads, in a version
+  that corrects YAMAHA's omissions:
+  * It starts with 2-byte offsets to the Mixer, Velocity, PEG and PLFO tables and to each voice.
+  * A mixer is 18 bytes: Effect Send in bits 7-5 and Effect Pan in bits 4-0.
+  * **A voice is a 4-byte header (FM flag + bend range, portamento, layer count, volume bias) followed by 32 bytes per
+    layer.**
+  * **A layer is:**
+    * the note range;
+    * **a 23-byte image of the SCSP slot registers** (SA, LSA, LEA, the EG, TL, the FM link, the LFOs, ISEL/IMXL and
+      DISDL/DIPAN);
+    * the base note and fine tune;
+    * the FM link bytes and the velocity, PEG and PLFO numbers.
+  * The driver itself writes KYONEX, KYONB, SBCTL, SSCTL, LSLNK, STWINH, SDIR, OCT and FNS.
+  * The wave data is raw samples with no header.
+  * The pan parameter is 0 = centre, 1-15 = right 1-15, 16 = centre, 17-31 = left 1-15.
+
+Why this part matters to the next project: the Standard is what a Saturn disc was checked against, and it sets
+behaviour the boot ROM itself relies on (the multiplayer on tray open, the boot ROM's audio and language settings,
+backup records it can copy). The tone bank layout is what a port's own sound converter must produce if it uses Sega's
+driver.
