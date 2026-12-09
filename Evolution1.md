@@ -1996,7 +1996,7 @@ chapter and adds the 1.2x functions.
   * Its limits are 99 tracks, 99 indexes per CD-DA track, a system area of at most 16 sectors, directory depth 8, and
     ISO names in 8.3 form. File numbers run 1-254 and channel numbers 0-254.
   * **XBLD's image has EDC but no ECC for Mode 1 / Form 1 sectors.** Something downstream must fill the ECC in (Sega's
-    writer did). A builder made for this repository has to compute both, or the boot ROM's read will fail its check.
+    writer did). The builder this repository plans writes raw 2352-byte sectors, so it has to compute both itself.
 * **Writing a disc.**
   * ADDCDW can append to a CD-R many times. A debug disc takes full or file-by-file updates; a master is written disc
     at once and can't be appended to.
@@ -2017,7 +2017,8 @@ chapter and adds the 1.2x functions.
     random access to frames with CPK_DecodeFrameSafety.
   * CPK_SetPan's table runs the opposite way to the driver's DIPAN table. Check it by ear.
 
-Why this part matters to the next project: the boot stack here builds its own disc image. Sega's tools show what a
-correct image needs: EDC and ECC, the track gaps, the 16-sector system area and the TOC. The Cinepak and MPEG
+Why this part matters to the next project: the README plans a `build.sh` and `tools/` that write a `.cue/.bin`
+image of 2352-byte sectors, which a burner or the Fenrir takes as it is. Sega's tools show what a correct image needs:
+EDC and ECC in every Mode 1 sector, the track gaps, the 16-sector system area and the TOC. The Cinepak and MPEG
 libraries show the slave-CPU and SCU-DSP sharing, and the V-BLANK-OUT timing, that a port's own video code has to get
 right.
