@@ -62,11 +62,11 @@ ATTRIBUTE value tables, the SCSP formula) this reading did not see them - a late
 The Developer Tool Kit CD is being read now (its section at the end says how and how far). Done so far: its release
 notes, the online manual 2.50's change history (errata against the English set), all 52 Developer's Information
 notes (STN-1..52), the whole FAQ (Ver. 1.03, all eleven sections), Software Creation Standard 3.00 with its three
-volumes, the Tone Editor manual, and the sound manuals (driver 2.20 guide, know-how, tool manuals).
+volumes, the Tone Editor manual, the sound manuals (driver 2.20 guide, know-how, tool manuals), XBLD, ADDCDW, the MPEG library and the
+Cinepak manual.
 
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-the rest of the Tool Kit CD (the graphics and movie tool guides, the new Programmer's Guide parts, the TXT
-manuals, SBL/SGL source),
+the rest of the Tool Kit CD (the graphics tool guides and formats, the TXT manuals, SBL/SGL source),
 and the R-Type Leo Saturn notes docs/01 cites.
 
 ## Where the documents disagree (so far)
@@ -117,6 +117,8 @@ and the R-Type Leo Saturn notes docs/01 cites.
 | Stereo/mono bit (0x25A00483 bit 7) | 1 = stereo (SGL FAQ) | 0 = stereo, 1 = mono (driver 2.20 guide; SEGA_SND.H SND_CTRL_OUTPUT_MONO = 1<<7) | 1 = mono (library source) |
 | XA ADPCM levels | B = 18.9 kHz, C = 37.8 kHz (know-how) | B = 37.8 kHz, C = 18.9 kHz (FAQ; ADPCM Encoder manual; the XA standard) | B = 37.8, C = 18.9 |
 | SMF tracks | 16 + tempo (FAQ, know-how) | 32 including tempo (sequence error list) | 32 is the converter's limit; the driver plays MIDI channels 1-16, so 16 is the usable limit |
+| SCSP master register for CD-DA / MPEG audio | `0x25B00400 = 0x000F` (MPEG library appendix) | MEM4MB must be 1 (STN-51); driver start-up writes byte 02h there (driver 2.20 guide) | keep MEM4MB = 1 (0x020F) |
+| CD-DA / MPEG audio EFSDL | 7 (MPEG library appendix example) | 110b = 6, i.e. 6 dB below maximum (STN-29, which the appendix cites) | 6 |
 
 ## Notes, by source
 
@@ -1982,3 +1984,40 @@ Why this part matters to the next project: a Saturn port either uses Sega's driv
 These manuals give the driver's whole interface, the addresses as the library actually uses them, and the bus rules
 (SH-2 access in short pieces, the DSP's priority over the 68000). A port that ignores those rules makes the music drag
 on the console.
+
+**Part 5 - CD tools (XBLD 1.83, ADDCDW 1.81), the MPEG library and the Japanese Cinepak manual, read in full.**
+None of these is in the English set except Cinepak. The Japanese Cinepak manual has the same core as the English
+chapter and adds the 1.2x functions.
+
+* **Building a disc.**
+  * XBLD is VCDBUILD's successor: the same script grammar and the same `.DSK` image.
+  * It always writes the `.TOC` itself (VCDMKTOC is no longer needed).
+  * It supports `#if` in scripts and on-the-fly writing with ADDCDW.
+  * Its limits are 99 tracks, 99 indexes per CD-DA track, a system area of at most 16 sectors, directory depth 8, and
+    ISO names in 8.3 form. File numbers run 1-254 and channel numbers 0-254.
+  * **XBLD's image has EDC but no ECC for Mode 1 / Form 1 sectors.** Something downstream must fill the ECC in (Sega's
+    writer did). A builder made for this repository has to compute both, or the boot ROM's read will fail its check.
+* **Writing a disc.**
+  * ADDCDW can append to a CD-R many times. A debug disc takes full or file-by-file updates; a master is written disc
+    at once and can't be appended to.
+  * The system area (the IP) is at most 32768 bytes.
+  * **Gaps must be at least 225 sectors before a Mode 2 track and 150 before any other track.**
+  * Debug discs ignore index 2 and above.
+  * Appending a CD-DA track renumbers the tracks.
+* **MPEG library** (MPEG card only).
+  * MPG_CaptStat runs once a frame from V-BLANK-OUT. No other MPG call may run in an interrupt, and none during SCU-DMA.
+  * Host output doubles the X pixels.
+  * **MPG_Init clears the CD block's ECC/retry setting: restore it with `CDC_CdInit(0,0,0x05,0x0f)`** (STN-5).
+  * The appendix's example SCSP set-up for MPEG audio writes `0x25B00400 = 0x000F`. That clears MEM4MB, which STN-51
+    says must be 1. It also sets EFSDL to 7, where STN-29 requires 6. Use 0x020F and level 6.
+* **Cinepak 1.2x additions.**
+  * The SCU-DSP can be the PCM transfer path. The library owns the DSP; share it with CPK_AllocScuDsp/FreeScuDsp.
+  * **`CPK_SetCpu(CPK_CPU_DUAL)` makes the slave SH-2 decode too, 15-20 % faster.** The game then can't use the slave.
+  * Also new: slow motion, a start trigger size against data-rate peaks, data-on-hand queries for safe branching, and
+    random access to frames with CPK_DecodeFrameSafety.
+  * CPK_SetPan's table runs the opposite way to the driver's DIPAN table. Check it by ear.
+
+Why this part matters to the next project: the boot stack here builds its own disc image. Sega's tools show what a
+correct image needs: EDC and ECC, the track gaps, the 16-sector system area and the TOC. The Cinepak and MPEG
+libraries show the slave-CPU and SCU-DSP sharing, and the V-BLANK-OUT timing, that a port's own video code has to get
+right.
