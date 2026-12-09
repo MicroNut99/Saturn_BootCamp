@@ -62,11 +62,12 @@ ATTRIBUTE value tables, the SCSP formula) this reading did not see them - a late
 The Developer Tool Kit CD is being read now (its section at the end says how and how far). Done so far: its release
 notes, the online manual 2.50's change history (errata against the English set), all 52 Developer's Information
 notes (STN-1..52), the whole FAQ (Ver. 1.03, all eleven sections), Software Creation Standard 3.00 with its three
-volumes, the Tone Editor manual, the sound manuals (driver 2.20 guide, know-how, tool manuals), XBLD, ADDCDW, the MPEG library and the
-Cinepak manual.
+volumes, the Tone Editor manual, the sound manuals (driver 2.20 guide, know-how, tool manuals), XBLD, ADDCDW, the MPEG library, the
+Cinepak manual and the Graphic Tools Guide.
 
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-the rest of the Tool Kit CD (the graphics tool guides and formats, the TXT manuals, SBL/SGL source),
+the rest of the Tool Kit CD (the TXT manuals and readmes, a machine comparison of the hardware, Programmer's Guide
+and SGL pages against the English set, and the SBL/SGL headers and source),
 and the R-Type Leo Saturn notes docs/01 cites.
 
 ## Where the documents disagree (so far)
@@ -117,6 +118,7 @@ and the R-Type Leo Saturn notes docs/01 cites.
 | Stereo/mono bit (0x25A00483 bit 7) | 1 = stereo (SGL FAQ) | 0 = stereo, 1 = mono (driver 2.20 guide; SEGA_SND.H SND_CTRL_OUTPUT_MONO = 1<<7) | 1 = mono (library source) |
 | XA ADPCM levels | B = 18.9 kHz, C = 37.8 kHz (know-how) | B = 37.8 kHz, C = 18.9 kHz (FAQ; ADPCM Encoder manual; the XA standard) | B = 37.8, C = 18.9 |
 | SMF tracks | 16 + tempo (FAQ, know-how) | 32 including tempo (sequence error list) | 32 is the converter's limit; the driver plays MIDI channels 1-16, so 16 is the usable limit |
+| VDP2 2-word pattern name, flip bits | HF bit 15, VF bit 14 of the first word (Graphic Tools Guide, SEGA2D format) | VF bit 15, HF bit 14 (VDP2 manual) | VDP2 manual |
 | SCSP master register for CD-DA / MPEG audio | `0x25B00400 = 0x000F` (MPEG library appendix) | MEM4MB must be 1 (STN-51); driver start-up writes byte 02h there (driver 2.20 guide) | keep MEM4MB = 1 (0x020F) |
 | CD-DA / MPEG audio EFSDL | 7 (MPEG library appendix example) | 110b = 6, i.e. 6 dB below maximum (STN-29, which the appendix cites) | 6 |
 
@@ -2022,3 +2024,34 @@ image of 2352-byte sectors, which a burner or the Fenrir takes as it is. Sega's 
 EDC and ECC in every Mode 1 sector, the track gaps, the 16-sector system area and the TOC. The Cinepak and MPEG
 libraries show the slave-CPU and SCU-DSP sharing, and the V-BLANK-OUT timing, that a port's own video code has to get
 right.
+
+**Part 6 - the Graphic Tools Guide, read in full.** It covers six Mac tools and five Windows 95 (SSSDK) tools, and
+their file formats. Most of it is how to drive Sega's editors. The parts a port can use are the formats, if it
+converts its own art into Sega's layouts or reads data made with these tools.
+
+* **2D formats.**
+  * DGT and DGT2 are image files. DGT2 has a 2-character ID: PP, DC, RL, FP, FC, pp or fp.
+  * SEGA2D holds a VDP2 scroll: map pages of 512x512 dots, pattern names, cells, palette and a free attribute word
+    per character.
+  * **SEGA2D's 2-word pattern-name diagram puts HF in bit 15 and VF in bit 14 of the first word.** VDP2 has VF in bit
+    15 and HF in bit 14. Follow the VDP2 manual.
+  * Sprite Editor's binary and C/ASM output is VDP1-shaped:
+    * the size word is H/8 in bits 13-8 and V in bits 7-0, the same as CMDSIZE;
+    * colour modes 0-5;
+    * colour and CG offsets are stored divided by 8;
+    * a sprite's display priority is the order it was registered in.
+* **3D formats.**
+  * SEGA3D is a text format with quad faces. They are clockwise, and a triangle repeats its last vertex.
+  * SG3D/SGTX are little-endian IFF chunk files. "SSAt" holds a per-polygon attribute word whose bits match SGL's
+    attribute flags.
+  * POF/STT/MDB come from 3DME, the background modeller. MDB is a table of PDATA pointers per grid cell, ready for
+    slPutPolygon. 3DME also writes a collision table (normal, attribute, group, centre).
+* **Facts in the tool manuals.**
+  * The "Gouraud offset" in the 3D Editor is not a Saturn hardware feature.
+  * The Windows 3D Editor can cut a picture into per-polygon textures, pre-distorted for VDP1's distorted sprites.
+  * The SSSDK monitor loads programs to SGL's user area at **0x06004000**.
+  * The tools' target screen sizes are 320/352 x 224/240.
+
+Why this part matters to the next project: a port that draws with VDP1 and VDP2 must produce exactly these layouts.
+Sega's own tools show the conventions SBL and SGL expect, such as vertex order, the size word and the pattern-name
+bits. The one place this guide disagrees with the VDP2 manual is now written down.
