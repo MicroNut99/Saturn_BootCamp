@@ -51,8 +51,10 @@ the text lost a figure or table, the page was rendered and read as an image (all
 12.2 of the VDP2 manual). Other figure-only pages of the earlier manuals were not all re-checked as images - a later
 reading should do it.
 
+`hyousi_tutorial.zip` is being read now (its section below says how and how far).
+
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-`hyousi_tutorial.zip` (2,696 HTML pages: Sega's
+the rest of `hyousi_tutorial.zip` (2,696 HTML pages: Sega's
 hardware manuals, Programmer's Guide, sound tools, SGL tutorial and reference), the Developer Tool Kit CD (SBL/SGL,
 samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes docs/01 cites.
 
@@ -63,7 +65,7 @@ samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes doc
 | Work RAM | 1.5 MB (Intro to Game Dev, Apr 1994; DTS slides) | 2 MB = 16 Mbit (Overview, DTS block diagram) | 2 MB (later; README agrees) |
 | A-bus clock | 28 MHz (Intro to Game Dev) | 14 MHz (DTS Training) | open - the SCU manual gives no A-bus clock (SCU, DSP D0 bus 28 MHz, X/Y 14 MHz) |
 | VDP1 mesh | pixels where x+y even are drawn (Overview) | x+y odd (DTS slide) | even: the VDP1 manual (XLSB XOR YLSB = 0) |
-| Slave entry | SYS_SETSINT(0x164, ...) (ST-202 §4.3) | SETSINT(0x94, ...) in its own sample (§8.1) | open - check Programmer's Guide / boot ROM docs |
+| Slave entry | SYS_SETSINT(0x164, ...) (ST-202 §4.3) | SETSINT(0x94, ...) in its own sample (§8.1) | 0x164: the System Program manual puts the slave's vector table at master VBR + 0x400, so vector 0x100 + 0x64 from the master is the slave's FRT input-capture vector |
 | 1st Read Address minimum | "> 60020000H + IP SIZE" (ST-040, typo) | System ID at 0x06002000 (same doc) | > 0x06002000 + IP SIZE |
 | SCU indirect DMA table | read, write, count; end flag bit 31 of the last count (SCU manual v3, Jul 1994) | count, write, read; bit 31 of the last read address; table aligned to its size (ST-210 No.25, Oct 1994) | ST-210 (later) |
 | SCU DMA status register 0x25FE007C | described in full (SCU manual v3) | "deleted" (ST-210 No.13: 0x25FE0070-7C) | don't rely on it |
@@ -81,6 +83,9 @@ samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes doc
 | SMPC SR during INTBACK | b7 0, b6 1, b5 PDE, b4 RESB (SMPC manual ch 2) | b7 1, b6 PDL, b5 NPE, b4 RESB, b3-0 port modes (ch 3) | ch 3 (peripheral-control detail) - check |
 | SMPC quiet time after V-BLANK-IN | "300 ms" (one sentence, 2.2) | 300 us (everywhere else) | 300 us |
 | INTBACK issue point | VBI + 300 us .. V-BLANK-OUT (SMPC manual) | from the V-BLANK-OUT interrupt (docs/01, SBL manper.txt) | docs/01 - proven on the console |
+| STACK-S default | 0x06000D00-0x06000FFF (ST-040, May 1995) | 0x06000E00-0x06000FFF (HTML Disc format standard, 1996 set) | open; set STACK-S explicitly |
+| STACK-M/S ranges, 1st Read Address range | not given / RAM-H only (ST-040) | STACK-M 0x0600B000-0x06100000, STACK-S 0x0600A200-0x06100000; 1st Read may also be RAM-L 0x00200000-0x00300000 (HTML) | HTML adds; ST-040 doesn't forbid |
+| Area codes | eight types; order of symbols and codes need not match (ST-040) | four types (J, T, U, E); keep the same order (HTML) | open - keep the same order to be safe |
 
 ## Notes, by source
 
@@ -1242,3 +1247,258 @@ TARGET BIGBOX, 2 = TARGET MODEL M, 3 = final. Tools: Hitachi C compiler/asm/link
 - vs docs/01: the manual's INTBACK window is VBI + 300 us .. V-BLANK-OUT (collection starts at VBO); docs/01 (from
   SBL's manper.txt, proven on the console) issues it from the V-BLANK-OUT interrupt. Both keep clear of the 300 us after
   VBI; the console result stands.
+
+### hyousi_tutorial.zip - "SEGA SATURN DEVELOPER'S MANUAL, Developer's Documentation Vol.1, Electronic Version Rel.1"
+(Sega Enterprises, May 1996; English machine-style translation of the Japanese set). Top menu: Hardware Manual Vol.1
+(a: Overview, SCSP, SCU, SMPC), Vol.2 (b: VDP1, VDP2), Programmer's Guide (c), Sound Tools Guide (d), Authoring Tools
+Guide (e), SGL Tutorial (tutorial), SGL Reference (refe), Software Creation Standard V2.00 (kijun), supplements
+(bessatu1-3). 2,696 HTML pages, 2,185 GIFs. Text extracted to saturn_notes/hy_txt/ (3.45 MB).
+- Method for the hardware manuals (a, b), which are the same manuals as the PDFs in a later translation: every page's
+  text was checked by tools/factdiff.py - every hex value, address and number-with-unit in the HTML text was looked up
+  in the PDF text. Nothing substantive is missing (only formatting: "512 dots" vs "512 H dots", 0x10041E printed as
+  "100041EH"). Register maps, tables and most figures are GIF images in this set; they were not compared one by one
+  (the PDFs carry the same figures). Pages read in full: the SCU manual's front matter, index and chapters 1-2 (same
+  content), plus two pages the PDFs don't have: dspasm.htm and dspsim.htm.
+- The 1996 text settles some PDF disagreements: SMPC - "300 us" after V-BLANK-IN everywhere (the PDF's "300 ms" and
+  "300 us prior to V-BLANK-IN" are gone); VDP2 - the register-map pages list 0x18000C only as "Reserve" and no page
+  mentions VRAMCE/VRAMSL; CRAM mode 2 = 8 bits each (24-bit), 1024 colours. SCSP Table 4.37/formula are images.
+- SCU DSP assembler manual ('94/07/08): dspasm [-l list] [-a SH-asm data] [-c C data] [-m MODEL M] file; Motorola S
+  output, no linker. Syntax [label[:]] op operands ; comment; up to 6 ops per line for arithmetic instructions (the
+  parallel ALU/X/Y/D1 slots); "\" continues lines; max 255 bytes/line; numbers $hex, decimal, %binary; ORG, EQU (=),
+  ENDS, IF/IFDEF/ELSE/ENDIF (16 deep). Program RAM is 256 instructions (it can emit up to 2048 with a warning, for the
+  simulator only). Reserved words ALH ALL ALU M0-3 MC0-3 MUL. Samples: RAM0->RAM1 copy with LPS; 2x3+4x5 (optimised
+  by packing X/Y/D1 moves on one line); 4x4 matrix translate using DMA D0,MC0,#2 from external (address >> 2) and
+  JMP T0 wait for the DMA.
+- SCU DSP simulator ('94/08/25): MS-DOS / SPARC / HP; commands A assemble, B breakpoints, D dump (P program, R0-R3
+  data, M external bus), E edit, F fill, G go, H history, L load (S-record), M move, P program size (E = 2048, R =
+  256), Q quit, R registers (PC TOP LOP CT0-2 RX RY PH PL ACH ACL TN0 RA0 WA0; flags PREP T1 T0 S Z C V E ES EX), S
+  step, U disassemble, V model (S or M), W write. External addresses in bytes; "L" suffix = longword address x 4.
+- Programmer's Guide (c): c01 Introduction, c02 BOOT ROM User's Manual, c03 Disc format standard, c04 System Library
+  User's Guide, c05 Program Library 1 (CD: file system, stream, MPEG), c06 Program Library 2 (VDP1, VDP2, math, DSP
+  I/F), c07 Program Library 3 (sound I/F, DMA, cache, interrupt, memory, timer, debug, compression, DLL), c08 Saturn
+  Sound Driver manual, c09 sample game, c10 sample data, c11 simple CD simulator, c12 virtual CD, c13 write-once
+  system, c14 virtual CD supplement, c15.
+- c01: release 1 targeted the BIGBOX target, release 2 the MODEL M target; release 3 = final - re-test with it.
+  Tools: Hitachi C compiler/assembler/linker/debugger, MFCAT (SIMM CD simulator), CDSIM (SCSI), VCD (VCDEMU, VCDBUILD),
+  write-once writer software, DXFTO3DT (DXF converter), CMPRUN (compression). Libraries install under \SATURN\; extra
+  manuals in \SATURN\xxxxx\MAN\.
+- c02 BOOT ROM: checks and initialises hardware, shows the logo, checks for a GAME-CD (boot code) and starts it, else
+  runs the multiplayer (CD/CD+G/CD+EG player). A cartridge game takes priority over the CD. After an SMPC cold reset the
+  date/time screen comes first. Reset + A held -> multiplayer; reset + L or R -> save data management; any of Start A
+  B C X Y Z L R skips the logo animation. A+B+C+Start -> back to the title is a game's job (required by the standard,
+  not the boot ROM). Target box adds SCSI/SIMM boot (IP.BIN on the SIMM) and write-once CDs without a system disc.
+  Retail fails if the boot code or maker ID is wrong or no system disc was used. Services games must use: system
+  program (interrupt routine registration, SCU mask, semaphore, clock change, interrupt priority, multiplayer start,
+  power-on clear memory) and the backup library (only way to the internal backup RAM). User settings: date/time (games
+  may use it but must not set it), language (EN, DE, FR, ES, IT, JA - multilingual games default to it, and if they let
+  the user change it they must write it back the prescribed way), mono/stereo (same rule), help window and multiplayer
+  sound effects (games must not touch). "I can't play with this SEGASATURN CD" = wrong region (or dirty disc).
+- c03 Disc format standard (HTML; samples dated 1994-11-11) read in full against ST-040 (17 May 1995). Same rules,
+  except: (1) STACK-S default 0x06000E00-0x06000FFF (ST-040: 0x06000D00-0x06000FFF); (2) new ranges: STACK-M
+  0x0600B000-0x06100000, STACK-S 0x0600A200-0x06100000; (3) 1st READ ADDRESS range 0x00200000-0x00300000 (RAM-L) or
+  0x06002000 + IP SIZE .. "0x0600000" [typo for 0x06100000] (ST-040: RAM-H only, "> 60020000H + IP SIZE" typo, <
+  0x06100000 - 4); (4) "four types" of area code, "make sure the order of the compatible area symbols and the area
+  codes is the same" (ST-040: eight types, order need not match); (5) last sector FAD 283649 (= 283499 + 150; ST-040
+  prints 283647 - typo); (6) IP is 2-16 sectors (min 0x1000). Area symbols: J; T = Asia NTSC (Taiwan, Philippines,
+  Korea); U = North America + Latin America NTSC (Brazil); E = Europe PAL, East Asia PAL, Latin America PAL - files
+  SYS_AREJ/T/U/E.OBJ. Also: IP structure System ID 0x100 + security 0xD00 + area group 0x20-0x100 + AIP 0x100-0x71E0
+  (total 0x1000-0x8000); RESERVED fields 00, unused text 20h, left-justified; hardware id must contain "SEGA
+  SEGASATURN "; version "V" + digit + "." + 3 digits (V1.000 = final); release date YYYYMMDD of the master; device
+  "CD-n/m". Volume ids: VolumeIdentifier <= 32 chars, no spaces; VolumeSet, Publisher, DataPreparer <= 128; copyright,
+  abstract (game outline) and bibliographic (original title of a port) files are required, 8.3, in the root.
+- c04 System Library User's Guide - System Program (boot ROM services):
+  * After boot the master's vector table is at the start of work RAM-H (VBR = 0x06000000), the slave's at +0x400
+    (VBR = 0x06000400). Default entries are dummy routines (illegal instruction and address error loop forever). FRT
+    input capture (vector 0x64) is the master<->slave signal, priority 15; all other on-chip interrupts priority 0
+    (off). SCU vectors 0x40-0x5F fixed by hardware; slave gets only H-blank-in (0x41) and V-blank-in (0x43) on IRL2/IRL6.
+  * This settles the Dual CPU guide's 0x164 vs 0x94: SYS_SETSINT(num, hdr) writes VBR + num*4. From the master,
+    0x06000000 + 0x164*4 = 0x06000590 = 0x06000400 + 0x64*4 = the slave's FRT input-capture vector, which is how the
+    master sets the slave's entry before SSHON. 0x94 lands in the master's own table (vector 0x94) - wrong for that
+    purpose. (The manual documents num as 0..0x7F and "no range check"; 0x164 works because the tables are adjacent.)
+  * SYS_SETSINT(num, hdr): hdr must save/restore registers and end in RTE (#pragma interrupt); hdr = 0 re-installs
+    the SCU interrupt dispatcher for SCU vectors (0x40-0x4D, 0x50-0x5F) or a dummy otherwise. Master or slave (each
+    VBR). SYS_SETUINT(num, fn): registers an SHC C function in the boot ROM's SCU dispatcher (saves/restores per SHC
+    rules; too slow for H-blank work); a SETSINT on the same vector bypasses the dispatcher. SYS_GETSINT /
+    SYS_GETUINT read them back. UINT functions: master only.
+  * SCU mask: IMS can't be read back, so SYS_SETSCUIM(mask) / SYS_CHGSCUIM(and, or) keep a copy (SYS_GETSCUIM) and
+    after writing IMS also write the status register (and clear the A-bus ack if A-bus interrupts are enabled). All
+    code must change the mask only through these. Not from SCU interrupt handlers (value undefined there); an SCU
+    interrupt arriving during the call can be lost (SCU behaviour). Master only.
+  * Semaphores: 256 bytes of boot-ROM memory; SYS_TASSEM(n) (TAS, returns 1 if acquired), SYS_CLRSEM(n). 0-127 free
+    for applications, 128-255 for the libraries (e.g. DMA). Both CPUs. Cleared at reset.
+  * SYS_CHGSYSCK(0 = 26 MHz 320/640, 1 = 28 MHz 352/704) - the only allowed way to change clock (not an SMPC command
+    from the game). Resets SCU (re-initialised: bus, interrupt mask from SYS_GETSCUIM), VDP1, VDP2 (set TV mode
+    quickly - after reset it's in 320 mode and the sync is wrong in 352), SCSP (off), slave SH-2 (off), work RAM-L
+    DRAM contents destroyed; SDRAM (RAM-H), CD, SIMM kept. Master is in standby: FRT and SCI reset, WDT used, an NMI
+    follows (may suspend on-chip DMAC). SMPC hot reset is left enabled. ~110 ms. Master only (slave call hangs).
+    SYS_GETSYSCK returns the last mode.
+  * SYS_CHGUIPR(table[32]): the dispatcher's priority table - one long per SCU source (VBI first ... including two for
+    vectors 0x4E/0x4F), high word = SR value while handling, low word = mask OR'ed into the SCU mask. Default VBI
+    0x00F0FFFF, VBO 0x00E0FFFE, HBI 0x00D0FFFC ... external 15 0x0070FE00. Alternative: SR 0 and SCU masks only. Never
+    use SR levels other than 0 or 15 without changing the SCU mask. A wrong table hangs. Reset restores the default.
+  * SYS_EXECDMP(): start the CD multiplayer (doesn't return; master only). SYS_PCLRMEM: pointer to 8 bytes cleared at
+    power-on, kept across the reset button (NMI).
+- c04 SMPC I/F library (PER_*): non-INTBACK commands PER_SMPC_MSH_ON / SSH_ON / SSH_OFF / SND_ON / SND_OFF / CD_ON /
+  CD_OFF / SYS_RES / NMI_REQ / RES_ENA / RES_DIS (wait for completion), PER_SMPC_SET_SM(u32), PER_SMPC_SET_TIM(u8[7]:
+  sec, min, hour, date, dow<<4|month, year tens/units, year thousands/hundreds - BCD). INTBACK: PER_Init(kind
+  {PER_KD_SYS, PER_KD_PER, PER_KD_PERTIM}, num (0-31 = 1-32 players), id, size, work[n], vblank skip) with n =
+  num*A/4 + B rounded up (A/B: digital 12/1, analog 36/2, pointing 36/2, keyboard 20/1, MD3 6/1, MD6 12/1); work must
+  be global. PER_GetPer, PER_GET_TIM, PER_GET_SYS (~300 us after PER_Init), PER_GET_HOT_RES. Call right after
+  V-blank processing, from the main loop, never from an interrupt; the library's SMPC interrupt blocks other
+  interrupts. Rules: no command within 300 us of VBI; no command from INTBACK issue to the next VBI; issue INTBACK at
+  least 14 ms before the target VBI; the SMPC collects during the display period and aims to finish 1 ms before VBI;
+  data not collected by VBI is lost, repeated time-outs = treated as disconnected; "V-BLANK IN skip count" = how many
+  VBIs to skip (for 2-frame games). The once-a-second RTC update can stretch a command by 20-100 us. Multitasking:
+  the library has no locking - add your own. Asked-for ID != connected: data is converted (analog read as digital).
+  PER_GS_SM (SMPC memory, shared with the boot ROM - keep the format): language (JA, EN, FR, DE, IT, ES), SE (0 on),
+  STEREO (0 stereo, 1 mono), HELP (0 on). Device data bits: 0 = pressed. Pointing x/y -128..127; XO/YO 0 = overflow.
+- c04 Backup library (BUP_*): the library lives compressed in the boot ROM; BUP_Init(load address, work[2048 longs],
+  BupConfig conf[3]) expands it into application RAM. Must be used for all backup devices. Devices are split into
+  partitions (BUP_SelPart, BUP_Stat for free space before writing). Internal backup RAM = 32 KB. No clock access: pass
+  dates via BUP_SetDate. Writes interrupted = data destroyed: disable the reset button (PER_SMPC_RES_DIS) around
+  BUP_Init/Format/Write/Delete. Example: BUP_Init; BUP_Stat(0) == BUP_UNFORMAT -> BUP_Format(0); re-enable reset.
+- c04 Backup library details: BUP_Init(libaddr - 16 KB, work 8192 bytes (u32 array), conf[3]); devices 0 internal,
+  1 cartridge or parallel interface, 2 serial interface; BupConfig {unit_id (0 = none, 1 internal, 2 cartridge),
+  partitions}. BupStat {totalsize, totalblock, blocksize, freesize, freeblock, datanum (records of the asked size
+  that fit)}. BupDate {year - 1980, month, day, hour, min, week}. BupDir {filename[12] (11 + NUL), comment[11] (10 +
+  NUL), language (BUP_JAPANESE/ENGLISH/FRANCAIS/DEUTSCH/ESPANOL/ITALIANO), date (packed), datasize (bytes),
+  blocksize}. BUP_SelPart, BUP_Format (BUP_WRITE_PROTECT), BUP_Stat (BUP_NON, BUP_UNFORMAT), BUP_Write(dev, dir, data,
+  owsw: ON = don't overwrite -> BUP_FOUND), BUP_Read (BUP_NOT_FOUND, BUP_BROKEN), BUP_Delete, BUP_Dir (prefix search;
+  negative = table too small, -count), BUP_Verify (BUP_NO_MATCH), BUP_GetDate / BUP_SetDate (pack/unpack).
+- c04 CD Communication Interface (CDC_*, CD part) - the CD block as the host sees it:
+  * Host <-> CD block via registers: commands/responses, data through a FIFO data register (DATATRNS), interrupt
+    factor HIRQREQ, mask HIRQMSK, MPEGRGB (MPEG frame buffer as RGB). All 16-bit. Reserved bits 0.
+  * CD drive: XA and multisession; 1x/2x (CD-DA always 1x). CD buffer 200 sectors (~460 KB), 24 selectors (filters
+    + buffer partitions), R-W subcode decode (24-pack buffer), ISO9660 file system in the block. Sector = 2352 bytes.
+    The block is addressed by FAD (LSN = FAD - 150); file identifier = index in the directory (0 = self, 1 = parent).
+  * HIRQREQ bits: 0 CMOK (command may be issued), 1 DRDY (data transfer ready), 2 CSCT (a sector stored/erased), 3
+    BFUL (buffer full), 4 PEND (play ended: FAD out of range), 5 DCHG (disc change / tray opened), 6 ESEL (soft reset
+    or selector set-up done), 7 EHST (host I/O done), 8 ECPY (copy/move done), 9 EFLS (file system done), 10 SCDQ
+    (subcode Q updated), 11 MPED, 12 MPCM, 13 MPST. Host can only clear bits (write 0); clear the bit, then wait for
+    1. IRQ = OR of unmasked bits. Initial 0x0BC1 (CMOK + end flags); DCHG is 1 after hard reset, the boot ROM clears
+    it (software reset writes 0x0BE1). HIRQMSK: 1 = enabled, masked bits still set in HIRQREQ (poll), initial 0, not
+    reset by soft reset.
+  * Rules: all interrupts off during a command/response (the CDC functions do this); timeout by software poll count.
+    At most 30 commands in any 6.7 ms and 60 in 16.7 ms; subcode reading up to 34 in 13.3 ms. Don't issue a command of
+    the same end-flag group until the previous one ended. No polling by repeated commands - use the periodic
+    response, HIRQREQ, SCDQ/CSCT or VSYNC timing.
+  * End-flag groups: ESEL - CdSetCon, SetFiltRange/Subh/Mode/Con, ResetSelector, CalActSiz, ExeFadSearch, SetSctLen
+    (and soft reset CdInit); EHST - GetSctData, DelSctData, GetdelSctData, PutSctData; ECPY - CopySctData,
+    MoveSctData; EFLS - ChgDir, ReadDir, ReadFile (also set by CdOpen, AbortFile). CDC keeps its own copy of the end
+    flags (REJECT/WAIT don't set them) - only one copy of the CDC code may be resident; another program must soft-reset
+    first.
+  * Response = status byte + 7-byte report. Status: REJECT (invalid command, response invalid), WAIT (not now; drive
+    status/CD report valid), data transfer request, periodic-response flag, drive status. Periodic response every
+    drive communication: 13.3 ms (1x), 6.7 ms (2x), 16.7 ms when not playing (longer on read trouble).
+  * Data transfer: command -> wait DRDY (CDC_DataReady) -> move data through DATATRNS (CDC_GetDataPtr; CPU, CPU DMA or
+    SCU DMA) -> CDC_DataEnd. If the status asked for a transfer, always end it (even on error); never end before DRDY
+    = 1. Errors: DRDY timeout; no free sector for a write (DRDY 0, EHST 1).
+  * Drive states: BUSY, PAUSE, STANDBY, PLAY, SEEK, SCAN, OPEN, NODISC, RETRY, ERROR, FATAL (needs a stop). Drive
+    commands: CdInit, CdOpen, CdPlay, CdSeek (seek, pause, stop), CdScan. Every drive command except open also closes
+    the tray. Soft reset doesn't change OPEN/NODISC; otherwise it pauses at the current position.
+  * Drive commands always answer BUSY (unless REJECT); the latest command wins (a quick second one may override the
+    first) - wait for a non-BUSY state. After TOC read: PAUSE at FAD 150 (0x96). Transition table: any state + play
+    -> PLAY, seek -> SEEK, pause -> PAUSE, stop -> STANDBY, scan -> SCAN, open -> OPEN; NODISC + anything -> OPEN;
+    PLAY/SEEK/SCAN/RETRY end automatically in PAUSE; PAUSE times out to STANDBY. RETRY -> PLAY or ERROR; ERROR holds
+    until the next drive command; FATAL: issue stop and wait for two SCDQ updates before the next drive command (or
+    open/close the tray). Tray close with no readable TOC -> NODISC. Multisession: last session's TOC; PAUSE at 2 s of
+    the last session.
+  * PLAY: the reported FAD is the sector being read - not yet in the buffer; the host can take sectors up to FAD - 1.
+    At the end FAD = end + 1 (even into the lead-out). Leaving PLAY: whether the sector in progress is stored is
+    unknown until a non-BUSY state. Repeat: max repeat count 0-F (F = for ever?), reported count 0-E; at the end with
+    count < max -> seek to start and play again (count++ up to E); else PAUSE at end+1 and PEND = 1. Changing the range
+    or max resets the count. Seek home (stop): motor stops, pickup to the inner rest position, STANDBY, report FFs.
+    Buffer full -> PAUSE + BFUL; resumes when space frees.
+  * Subcode Q updated every frame with SCDQ; R-W 4 packs per frame into a 24-pack ring. Read them when SCDQ = 1; at
+    most 16 packs per 13.3 ms; finish each transfer within 3.2 ms; WAIT when empty. R-W decoding is switched on in
+    CdInit and runs only during CD-DA PLAY (starts 2 frames before PLAY; buffer cleared at decode start, kept over
+    pause/seek). Overrun -> pointer skips; CRC on P/Q series with correction.
+  * Buffer model: 2352-byte sectors; host-visible length 2048-2352 (CDC_SetSctLen). Devices (CD, MPEG, host) connect
+    through selectors = filter ("aperture": FAD range + subheader conditions; true output -> its buffer partition,
+    false output -> another filter, unconnected outputs discard) + buffer partition. Initial state: filter n -> buffer
+    n. Device outputs go only to filter inputs; device inputs only from partition outputs; several true outputs may feed
+    one partition (OR). Copy/move between partitions by connecting a partition output to a filter. CSCT per stored
+    sector (irregular with multi-pass ECC); the block remembers which partition got the last sector. Selector settings
+    take effect at ESEL; during play they apply within +1 frame of the reported FAD - set them >= 10 sectors early.
+    Partition access with 0 sectors (or count 0) always WAITs - call CDC_GetSctNum first. An erasing take that fails
+    still erases the whole range. Mode != 2: subheader = 0; Mode 1 data right after the header, others at Form 1's
+    position; non-CD sources look like Mode 2 Form 1 with 24 zero bytes. FAD from header BCD: ((M*60)+S)*75+F (no
+    check).
+  * Initialisation: tray open clears TOC/session and file info; soft reset clears file info, host info (init params,
+    play range/repeat, selectors, buffer contents, sizes, search results, sector length, MPEG off) and block registers
+    (HIRQREQ except DCHG; ends any data transfer). CdInit without soft reset clears nothing. Tray open sets DCHG and
+    EFLS; CDC_CdOpen re-initialises even if the tray doesn't move.
+  * Block file system (GAME-CD only): table of 256 file entries (0 = current dir, 1 = parent, 254 others, 12 bytes
+    each). First CDC_ChgDir to the root (needs an ISO9660 "CD001" disc; failure shows as REJECT on GetFileScope);
+    CDC_ReadDir to hold entries from a given identifier; CDC_ReadFile(file id, sector offset, filter number) reads into
+    the selector's partition - take data while it reads; buffer-full pauses and resumes; EFLS = done; CDC_AbortFile
+    cancels (pauses the drive). Needs a working selector with >= 1 free sector; it reconfigures that filter (input from
+    CD, true -> same-number partition, false disconnected, FAD range + FN conditions) and clears the partition. Play
+    range reset to whole disc; drive commands still act (and can disturb it); CdInit settings (ECC, retries) apply.
+    Multisession: uses the last session's volume descriptor (at 00:02:16 = FAD 166 of that session).
+  * Error codes: CDC_ERR_OK, CMDBUSY (end flag not 1), CMDNG (CMOK not 1), TMOUT, PUT (no free sector for a write),
+    REJECT, WAIT, TRNS (transfer size wrong), PERI (no periodic response). CDC_SPOS_END / CDC_SNUM_END; CDC_PARA_DFL (0)
+    / CDC_PARA_NOCHG (-1); CDC_NUL_SEL, CDC_NUL_FID.
+  * Status byte: FF = REJECT; bits 7-5 exclusive flags; low nibble = drive state: 00 BUSY, 01 PAUSE, 02 STANDBY, 03
+    PLAY, 04 SEEK, 05 SCAN, 06 OPEN, 07 NODISC, 08 RETRY, 09 ERROR, 0A FATAL. CD report: flags (high nibble) + repeat
+    count, CONTROL/ADR, track (binary), index (binary), FAD (from the header for CD-ROM, else subcode Q). OPEN, NODISC,
+    ERROR, seek-home STANDBY: report FFs. Read the report only after a non-BUSY status. Subcode Q (ADR 1): TNO 1-99 /
+    AA lead-out / 00 lead-in (X = A0/A1/A2), P_FAD (track-relative), Q_FAD (absolute).
+  * CdcHw: hardware flag, CD block version, MPEG version (0 = no MPEG card - also use the boot ROM's MPEG check), drive
+    info, revision. CdcPos: type DFL (play: whole disc FAD 150 .. lead-out - 1; seek: home), FAD (end given as a sector
+    count), TNO + index, NOCHG.
+  * Position rules: FAD start 0 -> 150, beyond end -> end+1 (lead-out); end = start + count - 1 (count 0 -> start-1 =
+    nothing). Track/index: TNO 0 = first/last track, X 0 = whole track (X 1 start / 99 end); TNO past the end -> last
+    track. End < start: range kept, nothing plays (PAUSE). Seek DFL = stop (home); seek NOCHG = pause; play NOCHG/NOCHG
+    + CDC_PM_NOCHG = resume. Track and FAD forms can't be mixed in one range (REJECT). Range and max repeat persist
+    until reset. Play mode: CDC_PM_DFL (no repeat, move pickup), REP_NOCHG, PIC_NOCHG, NOCHG; replaying during PLAY
+    changes range/repeat without interrupting.
+  * CdcSubh filter: FN, CN, submode mask/value, coding-info mask/value ((SM & mask) == value). CdcSct: FAD, FN, CN,
+    SM, CI. CdcFile: start FAD, size (bytes, without interleave gaps), unit size, gap size, FN (0 if no XA system use),
+    attributes (b1 directory when no XA info; b7 directory and b3-7 XA attributes otherwise).
+  * Functions: CDC_GetCurStat (asks the block), GetLastStat (kept from the last command), GetPeriStat (periodic
+    response - no command, may poll; returns CDC_ERR_PERI right after a command - repeat until OK), GetHwInfo,
+    TgetToc (102 longs = 408 bytes; WAIT while reading TOC; FFs when OPEN/NODISC), GetSes(0-99), CdInit(iflag,
+    standby, ecc, retry), CdOpen, DataReady(CDC_DRDY_GET/PUT), DataEnd(&cdwnum) (compare with what the host moved:
+    short = interrupted, equal = complete, host > normal = overrun, dummy data), CdPlay, CdSeek, CdScan(FWD/RVS),
+    TgetScdQch (5 words), TgetScdRwch (12 words + flag), CdSetCon/CdGetCon (CD device -> filter), CdGetLastBuf (in step
+    with CSCT to stream one sector at a time), SetFiltRange(filt, fad, count)/Subh/Mode/Con + Get*, ResetSelector,
+    GetBufSiz, GetSctNum, CalActSiz/GetActSiz, GetSctInfo, ExeFadSearch/GetFadSearch, SetSctLen, GetSctData,
+    DelSctData, GetdelSctData, PutSctData, CopySctData, MoveSctData, GetCopyErr, ChgDir, ReadDir, GetFileScope,
+    TgetFileInfo, ReadFile, AbortFile, GetDataPtr, Get/ClrHirqReq, Get/SetHirqMsk, GetMpegPtr. "Tget" functions move
+    data by CPU inside.
+  * CdInit: soft reset (iflag bit 0) waits ~3 ms and forces the command regardless of CMOK; no commands until ESEL = 1;
+    other parameters then ignored (defaults); allowed in OPEN/NODISC. iflag: Mode 2 subheader recognition (ECC
+    correction; selectors always see subheaders), Form 2 retry, read speed (applies at the next PAUSE; CD-DA always 1x).
+    Standby: 0 = 180 s, 60-900 s, FFFF unchanged. ECC: 00 once real-time (default), 01-05 up to 2-6 passes, 80 none, FF
+    unchanged (Mode 1/Form 1). Retry: 00 stop output on error (ERROR) (default), 01-0F n retries then stop, 40 output
+    without retry, 41-4F n retries then output anyway, 80 infinite, FF unchanged. Non-reset CdInit also closes an open
+    tray (front loader closes itself; top loader: BUSY until closed) and opens on NODISC.
+  * CdPlay: CD-DA plays, CD-ROM reads; don't play the gap/pause between them; CD-DA audio needs SCSP set up (EXTS
+    path); mute lifts 4 frames before the start. Use pause, not stop, between accesses (stop = slow restart). Scan:
+    -12 dB audio from PLAY in CD-DA, muted otherwise; no sectors read; reversing near a range edge (3-6 s) can leave
+    the range.
+  * Selector details: SetFiltRange(count 0 = no valid range -> all sectors go false if range mode on). Filter mode
+    can invert the subheader test (true = in range AND NOT match). Init values: range 0/0, subheader all 0, mode 0.
+    SetFiltCon(filter, flags, true -> partition, false -> filter; CDC_NUL_SEL = disconnect). ResetSelector(flag, buf):
+    flag 0 = clear that partition only; otherwise reset everything (all partitions erased, partition outputs and filter
+    inputs disconnected, filter n -> partition n, false outputs disconnected). GetBufSiz: 200 sectors (0xC8) total, 24
+    partitions (0x18) = 24 selectors, free size (0 free isn't always "full" - the system uses some). CalActSiz/
+    GetActSiz = words the host would get (sector length applied). ExeFadSearch(buf, spos, fad) -> largest FAD <=
+    target from spos upward (CDC_SPOS_ERR / CDC_FAD_ERR). Buffer I/O commands disconnect whatever was on the partition
+    output.
+  * SetSctLen(get, put): 2048 (default; Form 2 gives 2324), 2336 (from subheader), 2340 (from header), 2352 (whole),
+    NOCHG - don't change during a transfer or size calculation. GetSctData / GetdelSctData (EHST set after DataEnd;
+    Getdel erases the whole range even if the transfer stopped early), DelSctData (later sectors move up), PutSctData
+    (filter, count: write count sectors even if the transfer is cut short - undefined data; WAIT if no space), Copy/
+    MoveSctData (2352-byte sectors, ECPY; copy needs free space, move works when full; GetCopyErr OK/NG/BUSY).
+  * ChgDir(filter, fid / CDC_NUL_FID = root) reads up to 254 entries (REJECT if not a directory); ReadDir(filter,
+    fid) re-reads from fid; GetFileScope(first fid, count, last-record flag); TgetFileInfo(fid or CDC_NUL_FID = all
+    254, 12 bytes each) - wait >= 16.7 ms after ReadFile before it (else it overwrites the command); ReadFile(filter,
+    fid, sector offset); AbortFile (drive pauses; buffer and selectors kept; aborting ChgDir/ReadDir clears the table;
+    tray open also aborts).
+  * DATATRNS / MPEGRGB access: 32-bit only (SCU DMA, CPU DMA or CPU copy) - data is upper word then lower; an odd word
+    count leaves the last low word undefined. Declare the pointer volatile. ClrHirqReq(pattern): 0 bits clear; never
+    clear CMOK; DCHG is the boot ROM's (clear only if handling DCHG yourself). SetHirqMsk(pattern): 1 = enabled.
+    (Register addresses are not given in this manual - they are behind CDC_GetDataPtr; the hardware CD block manual
+    isn't in this set.)
