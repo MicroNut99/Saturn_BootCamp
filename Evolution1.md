@@ -42,11 +42,11 @@ that, for these reasons:
 
 Read in full, every line: README.md, docs/01, and the PDFs *Saturn Introduction Manual* (ST-155), *Introduction to
 Saturn Game Development* (1994), *Saturn Overview Manual* (ST-103), *Developer Technical Support Saturn Training*
-(1994), *Disc Format Standards Specification Sheet* (ST-040), *SCU User's Manual* (ST-097), *Dual CPU User's Guide* (ST-202), *SCU Final
+(1994), *Disc Format Standards Specification Sheet* (ST-040), *SCU User's Manual* (ST-097), *VDP1 User's Manual* (ST-013) and its supplement, *Dual CPU User's Guide* (ST-202), *SCU Final
 Specifications: Precautions* (ST-210), *Developing PAL Compatible Software*.
 
 Not yet read at the time of writing (this reading continues; this document grows with it until it is complete):
-*VDP1 User's Manual* (ST-013) and its supplement, *VDP2 User's Manual* (ST-058),
+*VDP2 User's Manual* (ST-058),
 *SCSP User's Manual* (ST-077), *SMPC User's Manual* (ST-169), `hyousi_tutorial.zip` (2,696 HTML pages: Sega's
 hardware manuals, Programmer's Guide, sound tools, SGL tutorial and reference), the Developer Tool Kit CD (SBL/SGL,
 samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes docs/01 cites.
@@ -57,12 +57,14 @@ samples, tools, Japanese HTML docs and FAQ), and the R-Type Leo Saturn notes doc
 |---|---|---|---|
 | Work RAM | 1.5 MB (Intro to Game Dev, Apr 1994; DTS slides) | 2 MB = 16 Mbit (Overview, DTS block diagram) | 2 MB (later; README agrees) |
 | A-bus clock | 28 MHz (Intro to Game Dev) | 14 MHz (DTS Training) | open - the SCU manual gives no A-bus clock (SCU, DSP D0 bus 28 MHz, X/Y 14 MHz) |
-| VDP1 mesh | pixels where x+y even are drawn (Overview) | x+y odd (DTS slide) | open - check VDP1 manual |
+| VDP1 mesh | pixels where x+y even are drawn (Overview) | x+y odd (DTS slide) | even: the VDP1 manual (XLSB XOR YLSB = 0) |
 | Slave entry | SYS_SETSINT(0x164, ...) (ST-202 §4.3) | SETSINT(0x94, ...) in its own sample (§8.1) | open - check Programmer's Guide / boot ROM docs |
 | 1st Read Address minimum | "> 60020000H + IP SIZE" (ST-040, typo) | System ID at 0x06002000 (same doc) | > 0x06002000 + IP SIZE |
 | SCU indirect DMA table | read, write, count; end flag bit 31 of the last count (SCU manual v3, Jul 1994) | count, write, read; bit 31 of the last read address; table aligned to its size (ST-210 No.25, Oct 1994) | ST-210 (later) |
 | SCU DMA status register 0x25FE007C | described in full (SCU manual v3) | "deleted" (ST-210 No.13: 0x25FE0070-7C) | don't rely on it |
 | SCU DMA channels | "2 ch" (Overview Table 2.1) | 3 levels CPU + 1 DSP (Overview Table 3.2, DTS) | 3 levels (2 at once keep priority, ST-210 No.20) |
+| VDP1 manual's first edition | 20 Feb 1994 (ST-013-R3 revision history) | 20 Mar 1994 (ST-13-SP1) | either; it is the version-1 chip edition |
+| CLUT entry MSB for RGB | "If RGB code, MSB = 0" (VDP1 manual 5.2) | RGB codes have MSB 1 (everywhere else in the same manual) | MSB 1 |
 | VDP1 jump mode 100b | "Jump Next" (DTS slide) | the pattern gives "Skip Next" | Skip Next |
 
 ## Notes, by source
@@ -472,3 +474,130 @@ TARGET BIGBOX, 2 = TARGET MODEL M, 3 = final. Tools: Hitachi C compiler/asm/link
   execute the prefetched next instruction. BTM (1110 0): if LOP != 0 PC = TOP, LOP--. LPS (1110 1): repeat next
   instruction LOP+1 times. END (1111 0) clears EX; ENDI (1111 1) also sets E (DSP end interrupt). DMA continues past
   END until complete. Loading by DSP: MVI addr,RA0; DMA D0,PRG,n; MVI start,PC.
+
+### VDP1 User's Manual ST-013-R3 (16 Jun 1994; rev 7.1 6 Dec 1993, 1st ed 20 Feb 1994 added EOS in FBCR, HSS and
+### Pclp in PMOD)
+- VDP1 base 0x05C00000 (+0x20000000 cache-through). VRAM 4 Mbit DRAM 0x000000-0x07FFFF; FB 2 x 2 Mbit at 0x080000-
+  0x0BFFFF (only the draw buffer visible; display one = rear bank, not accessible); 0x0C0000-0x0FFFFF reserved;
+  system regs 0x100000 (to 17FFFF); 0x180000-1FFFFF prohibited (manual says abs 0x5D80000).
+- Access: writes outrank reads; CPU (system controller) outranks drawing for VRAM and FB, so CPU access during drawing
+  stalls drawing and may wait >10 cycles. Access VRAM when not drawing (poll EDSR or sprite-end interrupt). Burst DMA ok
+  for VRAM/FB, NEVER for registers; registers word only. FB: word access; byte access only in 8 bpp.
+- After power on/reset: FB0 = draw, FB1 = display. Buffers swap just before the display period. Drawing 1 pixel per
+  28 MHz clock.
+- Tables: command 0x1E bytes on 0x20 boundary; CLUT 0x20/0x20; Gouraud 8/8; character pattern on 0x20 boundary, never
+  at VRAM 0 (commands start there), never beyond 0x7FFFF. Fetch order per command: command, Gouraud, CLUT, pattern.
+  Command fetch wraps from 0x7FFFF to 0.
+- Parts: normal sprite (vertex A + read direction; no 90-degree rotation - use distorted), scaled sprite (A + C, or zoom
+  point + display width; C left of/above A inverts; double inversion cancels), distorted sprite (4 vertices; holes
+  filled ("anti-aliasing") so some pixels written twice -> half-transparency etc. not guaranteed; twisted parts may
+  draw outside the outline), polygon (filled; same double-write caveat; concave allowed but fill may spill), polyline
+  (vertices written twice), line.
+- Colours: textured 16/64/128/256 (colour bank: bank bits + palette code -> VDP2 CRAM; bank's upper bits carry priority
+  and colour-calc for VDP2) or 32,768 (RGB, MSB 1). CLUT: 4-bit pixels -> 16 x 16-bit entries written as-is (MSB 0 =
+  bank code, 1 = RGB). Non-textured colour written as is. 8 bpp FB (hi-res, rotation 8): low 8 bits written. FB pixel
+  0x0000 = transparent to VDP2. b15 must be 0 for bank codes when RGB and bank are mixed.
+- Screen modes: non-/single interlace 320x224/240 or 352x224/240 (hi-res X doubled 640/704); double interlace Y to
+  447/479; 31KC/HDTV 320/352 x 240 non-interlace (2x2 pixel blocks). Hi-res = 8 bpp, no rotation. No rotation with
+  double interlace. Rotated FB read: params come from VDP2 (rotation 16 / rotation 8 only); outside FB = transparent;
+  clip and erase areas rotate with it; use 8 bpp 512x512 to cover corners.
+- FB plane coordinates -1024..1023 X and Y; nothing written outside.
+- Draw flow: set regs; write patterns, CLUTs, Gouraud tables, commands; drawing starts at frame change; drawn FB shows
+  at the next change. Command processing: END -> stop; skip modes -> not processed; clip/local -> set; draw -> fetch
+  Gouraud/CLUT/pattern, draw.
+- Registers: TVMR 0x100000 (b3 VBE, b2-0 TVM: b2 HDTV/31KC, b1 rotation, b0 8 bpp; 000 normal 512x256 FB 16 bpp,
+  001 hi-res 1024x256 8 bpp, 010 rotation 16 512x256, 011 rotation 8 512x512, 100 HDTV; others prohibited). VDP clock
+  26.8426 MHz (320) / 28.6364 (352) NTSC; PAL 26.6564 / 28.4375. TVM write window: from the 2nd HBI after VBI to the HBI
+  right after VBO. VBE set right after VBI (access prohibited from the first HBI after VBI to the next HBI).
+  Switch timing: PTM=01 and TVM immediate; FCM/FCT per field; PTM 00/10, EOS, DIE, DIL, EWDR, EWLR, EWRR at FB switch;
+  VBE after the first line following VBI.
+  FBCR 0x100002 (b4 EOS, b3 DIE, b2 DIL, b1 FCM, b0 FCT). VBE/FCM/FCT: 000 1-cycle (swap every 1/60); 010 manual
+  erase (erase next field, no swap); 011 manual change (swap next field, no erase); 111 erase & change (erase in vblank
+  and swap); others prohibited. Write FCM/FCT right after VBO (prohibited from first HBI after VBO to next HBI). In
+  manual mode FCT valid for the next frame only. Erase&change sequence: VBE=0 FCM=FCT=1; when CPU done by the HBI
+  before vblank (line 224/240), right after VBI write VBE=FCM=FCT=1; vblank erase runs, interrupted at vblank end and
+  swap; fill any unerased area with polygons; after VBO set VBE=0 (else it erases again next vblank). Double interlace:
+  DIE=1, DIL 0 even lines / 1 odd; 1-cycle mode; first screen after DIE change not guaranteed. EOS: with HSS, sample
+  even (0) or odd (1) source pixels when shrinking.
+  PTMR 0x100004 (00 idle at frame change, 01 start drawing when written (restarts from the top if written while
+  drawing), 10 auto start at frame change, 11 prohibited; reset to 00). Same list redrawn = half-transparency applied
+  again. To change start mode without drawing: 10 -> 00, next frame 00 -> 01.
+  EWDR 0x100006 (fill; 8 bpp: even X byte high, odd X low). EWLR 0x100008 (b14-9 X1/8 [16 bpp] or /16 [8 bpp],
+  b8-0 Y1). EWRR 0x10000A (b15-9 X3, b8-0 Y3); real X3 = setting x 8 - 1 (or x16 - 1). Y in lines (double interlace:
+  half). Must be X1 < X3, Y1 <= Y3 (else a 1- or 8-dot erase). With VBE=0 erase happens during display behind the
+  beam; HDTV, scaled or rotated FB: erase only in vblank -> not enough time, fill with polygons. V-blank erase capacity
+  = (pixels per raster - 200) x (rasters per field - display rasters); pixels needed = (X3-X1+1) x (Y3-Y1+1) x 8
+  (register units). NTSC 1708 px/raster 263 rasters; PAL 1820/313; 31KC 852/525; HDTV 848/562. Capacity NTSC 320x224
+  58,812; 320x240 34,684; 352x224 63,180; 352x240 37,260; PAL 320x224 134,212 ... 352x256 92,340.
+  ENDR 0x10000C (write 0 -> stops drawing within ~30 clocks; cannot resume). EDSR 0x100010 (b1 CEF end fetched this
+  frame [also raises the sprite-draw-end interrupt], b0 BEF end fetched last frame - 0 = "transfer-over": the frame
+  did not finish drawing). CEF may miss if the END fetch coincides with a swap. LOPR 0x100012 (last command address of
+  previous frame / 8), COPR 0x100014 (current / 8). MODR 0x100016 (b15-12 VER = 1, b8 PTM1, b7 EOS, b6 DIE, b5 DIL,
+  b4 FCM, b3 VBE, b2-0 TVM). Write-only registers undefined after reset except PTMR.
+- Pseudo draw continuation: when a list doesn't fit one frame, force-terminate (ENDR), make the first command jump to
+  the address in COPR, restart with PTM=01. Not inside a subroutine; half-transparent parts may be blended twice.
+- Character pattern size: 4/8/16 bpp, width 8-504 (x8), height 1-255; max 257,040 bytes. Row-major.
+- CLUT: 16 x 16-bit at 0x20 boundary (not at 0); CMDCOLR = address/8. Entries: RGB codes must have MSB 1 [manual text
+  says "If RGB code, MSB = 0" - typo, RGB is MSB 1 elsewhere]; bank codes MSB 0 when mixed with RGB.
+- Gouraud table: 4 x 16-bit (A, B, C, D = sprite UL, UR, LR, LL; lines use A, B), 8-byte boundary, not in 0-0x1F.
+  Each 5-bit value v adds (v - 0x10) to each R, G, B (0x10 = no change, 0 = -16, 0x1F = +15), saturating. Same value
+  for R, G, B keeps hue ("white" Gouraud). Only for RGB pixels (bank-code results not guaranteed).
+- Command table layout (+00 CMDCTRL [b15 END, b14-12 JP, b11-8 ZP, b5-4 Dir (b4 H flip, b5 V flip), b3-0 Comm],
+  +02 CMDLINK (addr/8), +04 CMDPMOD [b15 MON, b12 HSS, b11 Pclp, b10 Clip, b9 Cmod, b8 Mesh, b7 ECD, b6 SPD, b5-3 colour
+  mode, b2-0 colour calc], +06 CMDCOLR, +08 CMDSRCA (addr/8), +0A CMDSIZE (b13-8 width/8, b7-0 height), +0C..+1A
+  XA YA XB YB XC YC XD YD (signed, 2's complement; sign-extend into the top 6 bits = 11-bit coordinates), +1C CMDGRDA
+  (addr/8), +1E dummy). Draw order = list order; later = in front.
+- Comm: 0 normal sprite, 1 scaled, 2 distorted, 4 polygon, 5 polyline, 6 line, 8 user clip, 9 system clip, A local
+  coords; END bit = draw end. (3 = distorted too in practice? manual: "all other codes prohibited".)
+- JP: 000 jump next, 001 jump assign, 010 jump call, 011 jump return, 100 skip next, 101 skip assign, 110 skip call,
+  111 skip return. One nesting level; no call inside a subroutine.
+- ZP (scaled sprite only; else 0): 0 two vertices A, C; 5 UL, 6 UC, 7 UR, 9 CL, A CC, B CR, D LL, E LC, F LR; with ZP,
+  XA/YA = zoom point coordinates, XB/YB = display width (no negatives). Area: left ZP: XA..XA+XB; centre: XA-XB/2 ..
+  XA+(XB+1)/2; right: XA-XB..XA (same for Y).
+- HSS: for shrinking scaled/distorted sprites sample only even/odd source pixels (FBCR EOS); ignores end codes.
+  Pclp = 1 disables pre-clipping (saves up to 5 clocks per line for small parts; keep it on (0) for big parts that
+  reach far out of the clip area).
+- Clip/Cmod: 00 off, 10 draw inside user clip (rectangle lines excluded), 11 outside (lines included), 01 prohibited.
+  System clipping always applies. Both clip rectangles are undefined after reset - set system clip first.
+- Mesh: drawn pixels are those with X+Y EVEN (XLSB XOR YLSB = 0). This settles the DTS slide ("odd") - wrong.
+  A 45-degree line starting on an odd coordinate draws nothing.
+- ECD: 0 = end codes active: second end code read in a row ends that row; end code pixel transparent. End codes:
+  4-bit 0xF, 8-bit 0xFF, RGB 0x7FFF. Use ECD = 1 with HSS-reduced sprites; never ECD = 0 with SPD = 1. Polygons/lines:
+  set ECD = 1 and SPD = 1.
+- SPD: 0 = transparent code (0, 00, 0000) not drawn. Colour modes: 0 16-colour bank (4 bpp, high nibble = left
+  pixel), 1 CLUT (4 bpp), 2 64 (8 bpp, low 6 bits), 3 128, 4 256, 5 RGB (16 bpp); others prohibited. Bank: CMDCOLR
+  supplies the upper 12 / 10 / 9 / 8 bits. 8 bpp FB: low 8 bits written; RGB / RGB CLUT prohibited at 8 bpp. RGB
+  0x0001-0x7FFE prohibited in RGB mode (bank codes); 0x8000 black, 0xFFFF white.
+- Colour calc (b2 Gouraud, b1 half original, b0 half background): 0 replace; 1 shadow (only where FB MSB = 1: halve
+  RGB of what's there; repeat command for 1/4, 1/8; ~6x slower); 2 half-luminance; 3 half-transparent (FB MSB 0 ->
+  replace, 1 -> average; ~6x slower); 4 Gouraud; 5 prohibited; 6 Gouraud + half-luminance; 7 Gouraud + half-transparent.
+  Only for RGB pixels (mode 5 or RGB CLUT) except replace/shadow; not at 8 bpp. With SPD = 1 transparent 0000 counts as
+  black; with ECD = 1, 7FFF counts as white.
+- MON (b15): sets the FB pixel's MSB to 1 for VDP2 sprite shadow / sprite window (only meaningful with bank codes;
+  the pixel's colour code is not written for non-textured parts? "non-textured colour not reflected"); with MON use
+  replace (colour calc meaningless, slow); mesh applies. FB transparent 0000 -> 8000 where MON parts cover.
+- CMDCOLR: bank (low 4 bits 0) / CLUT addr/8 / non-textured colour (8 bpp: low 8 bits, bank codes only; colour calc on
+  non-textured needs RGB >= 0x8000); ignored in RGB mode.
+- CMDSIZE X/8 1-63 (0 prohibited), Y 1-255 (0 prohibited). Coordinates -1024..1023, sign in bit 10 copied into b15-11.
+- Commands: system clip (Comm 1001: XC, YC; UL fixed 0,0; XC, YC >= 0; lines inside), user clip (1000: A = UL, C = LR;
+  XA <= XC, YA <= YC; must be inside system clip), local coords (1010: XA, YA added to all following draw coordinates
+  and used in clip comparison; clip rectangles not offset; e.g. (160,112) centres). All three registers undefined after
+  reset - set before drawing. Several clip/local commands per frame allowed. Scaled sprite: A = C draws 1 pixel; zoom
+  width (0,0) = 1 pixel. Distorted/polygon/polyline: two equal vertices = triangle, four equal = 1 pixel. Polyline
+  half-transparency gives 3/4 + 1/4 at corners; shadow there = 1/4. Draw end: CMDCTRL = 0x8000.
+- Chapter 9 precautions: rotated FB read prohibited in normal, hi-res, HDTV, double interlace. CPU accesses only the
+  draw FB. No DMA to system registers, word access only; set all system registers after power on; unused bits 0;
+  DIE = 0 for rotation; first frame after DIE change undefined; mask the FB when changing TVM (one undefined frame);
+  FCM = FCT = 0 in double interlace; erase area X1 < X3, Y1 <= Y3; local coordinates must be set after power on;
+  clip range (0,0)-(1023,511); user clip inside system clip (same lines OK); no call inside subroutines, no return in
+  the main routine; ZP only 0,5,6,7,9,A,B,D,E,F; HSS = 1 ignores end codes; CMDLINK / CLUT address low 2 bits 00; bank
+  low 4 bits 0000; non-textured: ECD = SPD = 1, colour mode 0; RGB mode with 0x7FFF data: ECD = 0... [as printed: "Set
+  ECD to 0 when ... 7FFFH data are used" - reads inverted vs ch.6; the intent: 7FFF in RGB data acts as end code
+  unless ECD = 1]; 8 bpp: modes 0-4 only, replace only, upper 8 bits of non-textured colour ignored, MON must be 1;
+  MON = 1 -> colour calc 0; command table at VRAM 0.
+
+### VDP1 User's Manual Supplement ST-13-SP1 (31 Mar 1994)
+- VDP1 version 0 (MODR b15-12 = 0) lacks EOS (FBCR b4), HSS (PMOD b12) and Pclp (PMOD b11): set them 0 on v0. Version 1
+  (VER = 1) has them. On v0: speed up shrinking by storing pre-reduced sprites; avoid many small elements (pre-clip
+  overhead up to 5 clocks per line). Read MODR to know which. (The first edition date: supplement says 20 Mar 1994,
+  the manual says 20 Feb 1994.)
