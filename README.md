@@ -108,6 +108,12 @@ runs far faster in it than on a Saturn. R-Type Leo Saturn measured the console a
 
 On the console's timing discs the model came within 5-14 % of the console.
 
+## Booting a game with Jo Engine
+
+**[docs/02](docs/02_BOOTING_A_GAME_WITH_JO_ENGINE.md)**: how R-Type Leo Saturn uses Jo Engine for the build, the disc and
+the start-up (`jo_main` step by step: the cart, SAROO's check, the files by Jo's DMA read, the slave, the hand-over
+to the game), and what to keep from it.
+
 ## Rules learned on the console
 
 **[docs/01](docs/01_RULES_LEARNED_ON_THE_CONSOLE.md)**: what R-Type Leo Saturn found on real consoles (Fenrir 20-pin and
@@ -148,7 +154,7 @@ These come straight from Sega's documents in this repository.
 | `stack/` | *planned:* the IP (System ID, security and area codes) and the start-up code for both SH-2s | No |
 | `hello/` | *planned:* the example game | Copy it and make it yours |
 | `tools/` | *planned:* building the IP and the disc image | No |
-| `docs/` | the rules learned on the console ([01](docs/01_RULES_LEARNED_ON_THE_CONSOLE.md)); *planned:* how it boots, memory maps | Read it |
+| `docs/` | the rules learned on the console ([01](docs/01_RULES_LEARNED_ON_THE_CONSOLE.md)); booting a game with Jo Engine, as R-Type Leo Saturn does ([02](docs/02_BOOTING_A_GAME_WITH_JO_ENGINE.md)); *planned:* memory maps | Read it |
 | `build.sh` | *planned:* builds the game and the disc | `GAME=yourfolder` |
 
 ## Documents
