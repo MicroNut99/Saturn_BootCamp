@@ -23,6 +23,7 @@
 | VBLANK cannot be waited on with the display off | VDP2 manual p.16: DISP must go 0 -> 1 inside the V-blank; p.22 TVSTAT VBLANK does not say it is meaningless while DISP = 0 | with DISP = 0 Ymir reads VBLANK = 1 throughout, so a wait for V-BLANK-IN hangs; SBL turns the display on from its V-BLANK-IN interrupt, which still comes | MSX docs/03; SBL `SCL_VBLV.C` |
 | N0TPON = 1 shows pen 0 | VDP2 manual p.48: TPON 1 "invalidates the transparency code" - easy to read as "transparency on" | a text layer with BGON 0x0101 covered the whole picture (Ymir) | MSX docs/03 |
 | Pre-clipping on small sprites | VDP1 manual p.83 (a figure page Evolution1 had as text only): Pclp = 0 costs up to 5 clocks a line; Pclp = 1 is faster when parts are inside the area | not yet measured: V3's CELLS NO PCLP row on the console will say how much | MSX docs/03, V3 |
+| SR mask with SETUINT handlers | Evolution1 (Sega's SYS notes): the master's SR mask "may only be 0 or 15 with SETUINT handlers"; nothing in the SCU or SH-2 manuals says so | a test disc with SR mask 1: Ymir took every interrupt; the owner's console (Fenrir, 1.01a BIOS) took none - every wait timed out. Mask 0: Ymir as before; console run pending | MSX docs/03 (V3, V4) |
 | The SCU DMA status registers | SCU manual pp.9, 47-48 describe DSTA in full; ST-210 No. 13 deletes 0x25FE0070-7C | DMA end taken from the level-0 DMA-end interrupt, as SBL's DMA library does | Evolution1 table; MSX V3 |
 
 **Method for 1.** A page is "a figure page" if PyMuPDF finds 40 or more drawn path items on it or an image over
