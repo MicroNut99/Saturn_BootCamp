@@ -107,6 +107,11 @@ miss in RAM-H and RAM-L, and ~25 clocks for a word from the cart at its 3-wait s
   first.
 - **The 4 MB RAM cart, as Sega gives it:** write 1 to 0x257EFFFE, then ASR0 (0x25FE00B0) = 0x23301FF0, AREF
   (0x25FE00B8) = 0x13. **Except on SAROO** (section 7).
+- **Clear the CD block's DRDY before each "get sector data" (0x61 / 0x63), then wait for it.** The CD block raises
+  DRDY when the data is at the port and never clears it itself; a DRDY left from the read before lets the transfer
+  start at once, before the sector is there. On the owner's console that read zeros (Metal Slug X's v4, its docs/20).
+  Jo Engine and libyaul clear it; **Ymir hides it** (DRDY with CMOK, the data at once) - Metal Slug X's
+  `tools/ymir/ymir_drdy_late.patch` makes it later.
 - **Loading the cart: keep the CD block's DMA path that works.**
   - Up to V30, the disc's files went straight into the cart: Jo Engine's reader DMAs from the CD block's port. That
     path worked on the Fenrir with the Action Replay cart, checked by sums after the load.
