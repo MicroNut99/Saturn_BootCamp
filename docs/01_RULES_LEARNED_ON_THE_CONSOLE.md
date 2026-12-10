@@ -70,6 +70,11 @@ miss in RAM-H and RAM-L, and ~25 clocks for a word from the cart at its 3-wait s
   CPU reads it past the cache** (the cache-through address). A write past the cache does not update the writer's own
   cached copy (SH7604 8.4.3, 8.5.3; ST-202 §7).
 - **Purge the whole cache with the cache off**: CE = 0, then CP (SH7604 8.4.6, 8.5.5).
+- **Purge the destination after every DMA into a cached address** (SH7604 8.5.2: "when a DMA transfer is performed to
+  the cache area, cache lines corresponding to the rewritten address area must be purged"). The DMAC writes memory, not
+  the cache: a buffer read through the cache before keeps its old lines. **Ymir hides it** - its DMA writes through the
+  CPU's cache. Metal Slug X's first console test stopped there (its docs/19: the CD's root directory read over the
+  volume descriptor's cached lines); `tools/ymir/ymir_dma_cache.patch` in that repository makes Ymir do as the console.
 - **Before RTE, after clearing an interrupt's source**, read the device once and run an instruction (SH7604 5.7). The
   SCU's mask written as a handler's last act broke this.
 - **If each CPU watches the other** (no frame for N seconds = a report), **reset both clocks during a long, legitimate
